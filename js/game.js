@@ -150,11 +150,24 @@
     $("chk-auto-speak").checked = !!save.autoSpeak;
   }
 
+  async function safeLoadQuestions(g) {
+    if (typeof window.loadGradeQuestions === "function") {
+      try {
+        const qs = await window.loadGradeQuestions(g);
+        if (Array.isArray(qs) && qs.length > 0) return qs;
+      } catch (_) {}
+    }
+    return [
+      {id:"em_m1",subject:"math",type:"calc",q:"5 ＋ 4 は いくつ？",choices:["8","9","10","11"],ans:1,hint:"5から4つかぞえよう。",explain:"5＋4＝9 です。",speak:"ご たす よん は いくつ？"},
+      {id:"em_j1",subject:"jp",type:"vocab",q:"「おおきい」の はんたいは？",choices:["ながい","ちいさい","たかい","あおい"],ans:1,hint:"サイズがぎゃくのことば。",explain:"「ちいさい」がはんたいです。",speak:"おおきい の はんたいは？"}
+    ];
+  }
+
   function setGrade(g) {
     save.grade = g;
     persist();
     updateHudPills();
-    window.loadGradeQuestions(g).then(qs => { questionsPool = qs; });
+    safeLoadQuestions(g).then(qs => { questionsPool = qs; });
   }
 
   function getMaxHp(idx) {
@@ -266,9 +279,10 @@
 
   // バトル開始
   async function startBattle(stageId, isReview = false) {
-    if (questionsPool.length === 0) {
-      questionsPool = await window.loadGradeQuestions(save.grade);
-    }
+    try {
+      if (questionsPool.length === 0) {
+        questionsPool = await safeLoadQuestions(save.grade);
+      }
 
     const st = isReview
       ? {
@@ -313,6 +327,10 @@
 
     if (atbTimer) clearInterval(atbTimer);
     atbTimer = setInterval(tickATB, 80);
+    } catch (err) {
+      console.error("startBattle error:", err);
+      alert("ステージ開始時にエラーが起きました: " + err.message);
+    }
   }
 
   function loadEnemy(i) {
@@ -868,6 +886,6 @@
   // 初期化
   bindEvents();
   updateHudPills();
-  window.loadGradeQuestions(save.grade).then(qs => { questionsPool = qs; });
+  safeLoadQuestions(save.grade).then(qs => { questionsPool = qs; });
   showScreen("title");
 })();
