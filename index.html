@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>せづラボクエスト２ ～響け！ちえのメロディ～</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- サウンドコントロール（常時右上） -->
+    <div id="top-controls" class="top-controls">
+      <span id="hud-grade-pill" class="hud-pill">学年：1年</span>
+      <span id="hud-lv-pill" class="hud-pill">Lv.1</span>
+      <button id="btn-mute" class="icon-btn" title="BGMオン/オフ">🔊</button>
+      <button id="btn-home" class="icon-btn hidden" title="タイトルへ">🏠</button>
+    </div>
+
+    <!-- 1. タイトル画面 -->
+    <section id="screen-title" class="screen active">
+      <div class="bg-layer" style="background-image:url('assets/title_and_keyart/title_keyart.jpg')"></div>
+      <div class="title-overlay">
+        <img src="assets/title_and_keyart/title_logo.png" alt="せづラボクエスト２" class="title-logo">
+        <p class="title-sub">～ ゆっこ先生と 5人のちえのメロディ ～</p>
+        <div class="grade-selector-box">
+          <div class="grade-label">あそぶ がくねん を えらんでね（あとから かえられます）</div>
+          <div class="grade-buttons" id="title-grade-buttons">
+            <button data-grade="1" class="grade-btn active">1年</button>
+            <button data-grade="2" class="grade-btn">2年</button>
+            <button data-grade="3" class="grade-btn">3年</button>
+            <button data-grade="4" class="grade-btn">4年</button>
+            <button data-grade="5" class="grade-btn">5年</button>
+            <button data-grade="6" class="grade-btn">6年</button>
+          </div>
+        </div>
+        <button id="btn-start" class="btn-primary-gold">ぼうけんを はじめる</button>
+        <p class="title-hint">国語・算数 × FF6風ATBバトル × オクトパス風ブレイク</p>
+      </div>
+    </section>
+
+    <!-- 2. ワールドマップ画面 -->
+    <section id="screen-world" class="screen">
+      <div class="bg-layer world-bg" style="background-image:url('assets/title_and_keyart/world_map.jpg')"></div>
+      <div class="world-header panel">
+        <span class="world-title">🗺 せづラボワールドマップ</span>
+        <span id="world-progress" class="world-progress">クリア：0 / 5</span>
+        <div class="world-actions">
+          <button id="btn-open-town" class="btn-small">🏘 港町・仲間・ふくしゅう</button>
+        </div>
+      </div>
+
+      <div class="map-pins">
+        <button class="map-pin pin-town" data-action="town">
+          <span class="pin-badge">拠点</span>
+          <span class="pin-name">港町せづラボ</span>
+        </button>
+        <button class="map-pin pin-meadow" data-stage="meadow">
+          <span class="pin-badge math">算数</span>
+          <span class="pin-name">風車の草原</span>
+        </button>
+        <button class="map-pin pin-forest" data-stage="forest">
+          <span class="pin-badge jp">国語</span>
+          <span class="pin-name">クリスタルの森</span>
+        </button>
+        <button class="map-pin pin-sea" data-stage="sea">
+          <span class="pin-badge math">算数応用</span>
+          <span class="pin-name">星明かりの海辺</span>
+        </button>
+        <button class="map-pin pin-sky" data-stage="sky">
+          <span class="pin-badge jp">国語応用</span>
+          <span class="pin-name">天空の聖域</span>
+        </button>
+        <button class="map-pin pin-citadel" data-stage="citadel">
+          <span class="pin-badge boss">ラスボス</span>
+          <span class="pin-name">クリスタル大聖堂</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. 港町せづラボ（やどや・仲間・ふくしゅう図鑑） -->
+    <section id="screen-town" class="screen">
+      <div class="bg-layer" style="background-image:url('assets/backgrounds/bg_town_plaza.jpg')"></div>
+      <div class="town-shell">
+        <div class="town-header panel">
+          <h2>🏘 港町せづラボ</h2>
+          <div class="town-tabs">
+            <button class="tab-btn active" data-tab="inn">やどや・設定</button>
+            <button class="tab-btn" data-tab="party">仲間たち (2D)</button>
+            <button class="tab-btn" data-tab="review">ふくしゅう図鑑 <span id="review-count-badge" class="badge-num">0</span></button>
+          </div>
+          <button id="btn-town-back" class="btn-small">マップへ もどる</button>
+        </div>
+
+        <div id="tab-inn" class="town-panel panel active">
+          <div class="inn-grid">
+            <div class="inn-card">
+              <h3>🛏 やすらぎの宿屋</h3>
+              <p>パーティ全員の HP・MP を まんたんにします。</p>
+              <button id="btn-inn-heal" class="btn-primary-gold">ぜんかいふく する</button>
+              <p id="inn-msg" class="feedback-note"></p>
+            </div>
+            <div class="inn-card">
+              <h3>📚 学年の きりかえ</h3>
+              <p>いつでも 1年〜6年 の問題に かえられます。</p>
+              <div class="grade-buttons" id="town-grade-buttons">
+                <button data-grade="1" class="grade-btn">1年</button>
+                <button data-grade="2" class="grade-btn">2年</button>
+                <button data-grade="3" class="grade-btn">3年</button>
+                <button data-grade="4" class="grade-btn">4年</button>
+                <button data-grade="5" class="grade-btn">5年</button>
+                <button data-grade="6" class="grade-btn">6年</button>
+              </div>
+              <label class="toggle-row">
+                <input type="checkbox" id="chk-auto-speak">
+                <span>もんだいを じどうで よみあげる</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-party" class="town-panel panel">
+          <div id="party-gallery" class="party-gallery"></div>
+        </div>
+
+        <div id="tab-review" class="town-panel panel">
+          <div class="review-top">
+            <p>まちがえた 問題が ここに 記録されます。リベンジバトルで 正解すると、ボーナス経験値＆きずなゲージUP！</p>
+            <button id="btn-start-review-battle" class="btn-primary-gold" disabled>🔥 リベンジバトルに いどむ</button>
+          </div>
+          <div id="review-list" class="review-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. FF6風 ATB サイドビューバトル画面 -->
+    <section id="screen-battle" class="screen">
+      <div id="battle-bg" class="bg-layer"></div>
+
+      <!-- バトル上部ステータス -->
+      <div class="battle-topbar">
+        <div class="stage-chip" id="battle-stage-name">風車の草原</div>
+        <div class="bond-bar-wrap">
+          <span class="bond-label">✨ きずな</span>
+          <div class="bond-track"><div id="bond-fill" class="bond-fill"></div></div>
+          <span id="bond-pct">0%</span>
+        </div>
+        <button id="btn-battle-escape" class="btn-small">にげる</button>
+      </div>
+
+      <!-- バトルメッセージ -->
+      <div id="battle-banner-msg" class="battle-banner-msg hidden"></div>
+
+      <!-- バトルステージ（左：敵 / 右：5人パーティ） -->
+      <div class="battle-arena">
+        <div class="enemy-zone">
+          <div id="enemy-card" class="enemy-card">
+            <div class="enemy-hud">
+              <div class="enemy-name-row">
+                <span id="enemy-name" class="enemy-name">クリスタルスライム</span>
+                <span id="enemy-break-tag" class="break-tag hidden">BREAK!</span>
+              </div>
+              <div class="hp-bar-track enemy-hp-track">
+                <div id="enemy-hp-fill" class="hp-bar-fill enemy-hp-fill"></div>
+              </div>
+              <div class="enemy-meta">
+                <span class="shield-badge">🛡 <b id="enemy-shield">3</b></span>
+                <span id="enemy-weakness" class="weak-pills"></span>
+                <span id="enemy-hp-text" class="enemy-hp-text">100/100</span>
+              </div>
+            </div>
+            <div class="enemy-sprite-wrap">
+              <div id="enemy-sprite" class="sprite-cell enemy-sprite"></div>
+              <div id="vfx-enemy" class="vfx-layer hidden"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="party-zone" id="battle-party-zone"></div>
+      </div>
+
+      <!-- フローティングダメージ -->
+      <div id="floating-layer" class="floating-layer"></div>
+
+      <!-- カットイン演出 -->
+      <div id="cutin-overlay" class="cutin-overlay hidden">
+        <img id="cutin-img" src="" alt="カットイン">
+        <div id="cutin-text" class="cutin-text"></div>
+      </div>
+
+      <!-- 下部 FF6風 コマンド＆ステータスウィンドウ -->
+      <div class="battle-ui panel">
+        <div class="command-box" id="command-box">
+          <div class="cmd-header" id="cmd-actor-name">待機中...</div>
+          <div class="cmd-buttons">
+            <button id="cmd-attack" class="cmd-btn" disabled>⚔ たたかう</button>
+            <button id="cmd-skill" class="cmd-btn cmd-skill" disabled>✨ 特技クイズ</button>
+            <button id="cmd-special" class="cmd-btn cmd-special" disabled>🎵 固有スキル</button>
+            <button id="cmd-unite" class="cmd-btn cmd-unite" disabled>🌈 5人合体技</button>
+          </div>
+        </div>
+        <div class="party-status-table" id="party-status-table"></div>
+      </div>
+
+      <!-- クイズモーダル（ATB自動ストップ / WAITモード） -->
+      <div id="quiz-modal" class="modal-backdrop hidden">
+        <div class="quiz-box panel">
+          <div class="quiz-top">
+            <span id="quiz-subject-badge" class="quiz-badge math">算数</span>
+            <span id="quiz-actor-info" class="quiz-actor-info">こっちゃん の 攻撃！</span>
+            <span class="wait-pill">⏸ ATBていし中</span>
+          </div>
+          <p id="quiz-question" class="quiz-question">もんだい</p>
+          <div class="quiz-helpers">
+            <button id="btn-quiz-speak" class="btn-small">🔊 よみあげる</button>
+            <button id="btn-quiz-hint" class="btn-small btn-hint">👓 ヒントメガネ（2択にする）</button>
+          </div>
+          <div id="quiz-hint-text" class="quiz-hint-text hidden"></div>
+          <div id="quiz-choices" class="quiz-choices"></div>
+          <div id="quiz-feedback" class="quiz-feedback hidden">
+            <div id="quiz-result-title" class="quiz-result-title"></div>
+            <div id="quiz-explain" class="quiz-explain"></div>
+            <button id="btn-quiz-continue" class="btn-primary-gold">つづける</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. エンディング画面 -->
+    <section id="screen-ending" class="screen">
+      <div class="bg-layer" style="background-image:url('assets/title_and_keyart/ending_illustration.jpg')"></div>
+      <div class="ending-overlay panel">
+        <h2>🎉 ゲームクリア おめでとう！</h2>
+        <p id="ending-summary">ゆっこ先生と 仲間たちは、ちえのメロディで 世界を すくった！</p>
+        <div class="ending-actions">
+          <button id="btn-ending-world" class="btn-primary-gold">マップへ もどる</button>
+          <button id="btn-ending-title" class="btn-small">タイトルへ</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/data_loader.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
