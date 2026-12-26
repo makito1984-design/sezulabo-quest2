@@ -3580,7 +3580,7 @@
       initMapEngine();
       if (!mapEngine) return;
       if (mapEngine.currentMapId !== "field") mapEngine.start("field", 222, 214, 3);
-      else mapEngine.start("town", 11, 2, 0);
+      else mapEngine.start("town");
     });
 
     // 世界地図オーバーレイ

@@ -1854,6 +1854,39 @@
                 ctx.fillRect(dx + 8, dy + ts * 0.45, ts - 16, 2);
               }
             }
+            // 街タイルの自然な境界馴染ませ（石畳の縁取り・水辺の護岸影・森の木陰）
+            if (ftid === 2) {
+              const gUp = r > 0 && this.getTile(m, c, r - 1) !== 2 && this.getTile(m, c, r - 1) !== 7;
+              const gDn = r < m.height - 1 && this.getTile(m, c, r + 1) !== 2 && this.getTile(m, c, r + 1) !== 7;
+              const gLt = c > 0 && this.getTile(m, c - 1, r) !== 2 && this.getTile(m, c - 1, r) !== 7;
+              const gRt = c < m.width - 1 && this.getTile(m, c + 1, r) !== 2 && this.getTile(m, c + 1, r) !== 7;
+              ctx.fillStyle = "rgba(25, 35, 22, 0.22)";
+              if (gUp) ctx.fillRect(dx, dy, ts + 0.5, 3);
+              if (gDn) ctx.fillRect(dx, dy + ts - 3, ts + 0.5, 3);
+              if (gLt) ctx.fillRect(dx, dy, 3, ts + 0.5);
+              if (gRt) ctx.fillRect(dx + ts - 3, dy, 3, ts + 0.5);
+            } else if (ftid === 6 && this.currentMapId !== "town_sky") {
+              const lUp = r > 0 && this.getTile(m, c, r - 1) !== 6 && this.getTile(m, c, r - 1) !== 7;
+              const lLt = c > 0 && this.getTile(m, c - 1, r) !== 6 && this.getTile(m, c - 1, r) !== 7;
+              const lRt = c < m.width - 1 && this.getTile(m, c + 1, r) !== 6 && this.getTile(m, c + 1, r) !== 7;
+              if (lUp) {
+                ctx.fillStyle = "rgba(51, 65, 85, 0.55)";
+                ctx.fillRect(dx, dy, ts + 0.5, 5);
+                ctx.fillStyle = "rgba(224, 247, 255, 0.28)";
+                ctx.fillRect(dx, dy + 5, ts + 0.5, 2.5);
+              }
+              if (lLt) {
+                ctx.fillStyle = "rgba(15, 35, 65, 0.34)";
+                ctx.fillRect(dx, dy, 4, ts + 0.5);
+              }
+              if (lRt) {
+                ctx.fillStyle = "rgba(15, 35, 65, 0.34)";
+                ctx.fillRect(dx + ts - 4, dy, 4, ts + 0.5);
+              }
+            } else if ((ftid === 0 || ftid === 1) && r > 0 && this.getTile(m, c, r - 1) === 5) {
+              ctx.fillStyle = "rgba(8, 28, 16, 0.28)";
+              ctx.fillRect(dx, dy, ts + 0.5, 6);
+            }
           } else {
             const isTownMap = this.currentMapId !== "field";
             const drawTid = (isTownMap && tid === 9) ? 0
@@ -1871,17 +1904,23 @@
 
             // 海岸線の自然な波打ち際・ソフトブレンド
             if (tid === 3) {
-              const wave = 0.28 + 0.18 * Math.sin(this.time * 2.8 + r * 0.9 + c * 0.7);
+              const wave = 0.26 + 0.16 * Math.sin(this.time * 2.8 + r * 0.9 + c * 0.7);
               const nUp = r > 0 && this.getTile(m, c, r - 1) !== 3;
               const nDn = r < m.height - 1 && this.getTile(m, c, r + 1) !== 3;
               const nLt = c > 0 && this.getTile(m, c - 1, r) !== 3;
               const nRt = c < m.width - 1 && this.getTile(m, c + 1, r) !== 3;
               if (nUp || nDn || nLt || nRt) {
+                // 浅瀬の柔らかなシアン縁＋波しぶき
+                ctx.fillStyle = "rgba(125, 211, 252, 0.24)";
+                if (nUp) ctx.fillRect(dx, dy, ts + 0.5, 8);
+                if (nDn) ctx.fillRect(dx, dy + ts - 8, ts + 0.5, 8);
+                if (nLt) ctx.fillRect(dx, dy, 8, ts + 0.5);
+                if (nRt) ctx.fillRect(dx + ts - 8, dy, 8, ts + 0.5);
                 ctx.fillStyle = `rgba(224, 247, 255, ${wave})`;
-                if (nUp) ctx.fillRect(dx, dy, ts, 4);
-                if (nDn) ctx.fillRect(dx, dy + ts - 4, ts, 4);
-                if (nLt) ctx.fillRect(dx, dy, 4, ts);
-                if (nRt) ctx.fillRect(dx + ts - 4, dy, 4, ts);
+                if (nUp) ctx.fillRect(dx, dy, ts + 0.5, 3);
+                if (nDn) ctx.fillRect(dx, dy + ts - 3, ts + 0.5, 3);
+                if (nLt) ctx.fillRect(dx, dy, 3, ts + 0.5);
+                if (nRt) ctx.fillRect(dx + ts - 3, dy, 3, ts + 0.5);
               }
               if ((r * 7 + c * 13) % 5 === 0) {
                 const glint = 0.12 + 0.14 * Math.sin(this.time * 3.2 + r + c);
@@ -1889,11 +1928,29 @@
                 ctx.fillRect(dx + 8, dy + ts * 0.48, ts - 16, 2);
               }
             } else if (!isTownMap) {
-              // フィールドの単調さを解消する自然な風景ディテール（野花・揺れる草・貝殻・氷結晶・蛍）
+              // タイル境界の自然な影・馴染ませ（正方形グリッド感をやわらげる）
+              if (tid === 2) {
+                const dUp = r > 0 && this.getTile(m, c, r - 1) !== 2;
+                const dDn = r < m.height - 1 && this.getTile(m, c, r + 1) !== 2;
+                const dLt = c > 0 && this.getTile(m, c - 1, r) !== 2;
+                const dRt = c < m.width - 1 && this.getTile(m, c + 1, r) !== 2;
+                ctx.fillStyle = "rgba(42, 34, 22, 0.18)";
+                if (dUp) ctx.fillRect(dx, dy, ts + 0.5, 3);
+                if (dDn) ctx.fillRect(dx, dy + ts - 3, ts + 0.5, 3);
+                if (dLt) ctx.fillRect(dx, dy, 3, ts + 0.5);
+                if (dRt) ctx.fillRect(dx + ts - 3, dy, 3, ts + 0.5);
+              } else if (tid === 0 || tid === 1 || tid === 7) {
+                const upT = r > 0 ? this.getTile(m, c, r - 1) : tid;
+                if (upT === 4 || upT === 6 || upT === 5) {
+                  ctx.fillStyle = "rgba(10, 22, 18, 0.24)";
+                  ctx.fillRect(dx, dy, ts + 0.5, 6);
+                }
+              }
+
+              // フィールドの自然な風景ディテール（正しいタイルIDに修正：0草 / 4森 / 5雪 / 7砂浜）
               const hsh = ((c * 73856093) ^ (r * 19349663)) >>> 0;
               if (tid === 0) {
                 if (hsh % 11 === 0) {
-                  // 揺れる野花クラスター
                   const sway = Math.sin(this.time * 2.4 + c * 0.6 + r * 0.4) * 1.4;
                   const fCols = ["#fde047", "#f472b6", "#ffffff", "#7dd3fc"];
                   ctx.fillStyle = fCols[hsh % fCols.length];
@@ -1902,7 +1959,6 @@
                   ctx.arc(dx + 22 + (hsh % 14) + sway, dy + 24 + ((hsh >> 6) % 12), 2.0, 0, Math.PI * 2);
                   ctx.fill();
                 } else if (hsh % 17 === 3) {
-                  // 揺れる草むら
                   const sway = Math.sin(this.time * 3.1 + c + r) * 1.8;
                   ctx.strokeStyle = "rgba(134, 239, 172, 0.55)";
                   ctx.lineWidth = 1.4;
@@ -1913,22 +1969,22 @@
                   ctx.lineTo(dx + 24 + sway, dy + 23);
                   ctx.stroke();
                 }
-              } else if (tid === 1 && hsh % 19 === 0) {
+              } else if (tid === 4 && hsh % 19 === 0) {
                 // 森の木漏れ日＆小さな光の粒子
-                const glow = 0.25 + 0.25 * Math.sin(this.time * 2.6 + c + r);
+                const glow = 0.22 + 0.22 * Math.sin(this.time * 2.6 + c + r);
                 ctx.fillStyle = `rgba(254, 249, 195, ${glow})`;
                 ctx.beginPath();
-                ctx.arc(dx + 18 + (hsh % 14), dy + 16 + ((hsh >> 3) % 14), 3, 0, Math.PI * 2);
+                ctx.arc(dx + 18 + (hsh % 14), dy + 16 + ((hsh >> 3) % 14), 2.8, 0, Math.PI * 2);
                 ctx.fill();
-              } else if (tid === 4 && hsh % 13 === 0) {
-                // 砂浜の貝殻＆ヒトデ
-                ctx.fillStyle = hsh % 2 === 0 ? "rgba(253, 164, 175, 0.72)" : "rgba(254, 243, 199, 0.8)";
+              } else if (tid === 7 && hsh % 15 === 0) {
+                // 砂浜の小さな貝殻＆ヒトデ
+                ctx.fillStyle = hsh % 2 === 0 ? "rgba(253, 164, 175, 0.68)" : "rgba(254, 243, 199, 0.78)";
                 ctx.beginPath();
-                ctx.arc(dx + 14 + (hsh % 20), dy + 18 + ((hsh >> 5) % 16), 2.4, 0, Math.PI * 2);
+                ctx.arc(dx + 14 + (hsh % 20), dy + 18 + ((hsh >> 5) % 16), 2.2, 0, Math.PI * 2);
                 ctx.fill();
-              } else if (tid === 6 && hsh % 15 === 0) {
+              } else if (tid === 5 && hsh % 15 === 0) {
                 // 雪原のきらめく氷結晶
-                const spk = 0.35 + 0.4 * Math.sin(this.time * 3.6 + c * 1.1 + r);
+                const spk = 0.30 + 0.36 * Math.sin(this.time * 3.6 + c * 1.1 + r);
                 ctx.fillStyle = `rgba(186, 230, 253, ${spk})`;
                 ctx.fillRect(dx + 14 + (hsh % 18), dy + 16 + ((hsh >> 4) % 16), 3, 3);
               }
@@ -1936,6 +1992,16 @@
           }
         }
       }
+
+      // =========================================================
+      // 2〜6. 立体オブジェクト（建物・オブジェ・ランドマーク・宝箱・NPC・魔物・プレイヤー）
+      // 足元Y座標（sortY）によるリアルタイムY-sort描画＋ラベル最前面レイヤー
+      // =========================================================
+      const ySortQueue = [];
+      const topLabels = [];
+      const addSortable = (sortY, order, drawFn) => {
+        ySortQueue.push({ sortY, order, drawFn });
+      };
 
       // 2. FF6風 40x30街マップの西洋建築(大建築スプライト)＆街オブジェ
       if (isFF6Town) {
@@ -1951,12 +2017,15 @@
             if (bx + dw < -ts || by + dh < -ts || bx > w + ts || by > h + ts) return;
             const sc = b.idx % 2;
             const sr = Math.floor(b.idx / 2);
-            ctx.save();
-            ctx.shadowColor = "rgba(6, 16, 12, 0.52)";
-            ctx.shadowBlur = 10;
-            ctx.shadowOffsetY = 5;
-            ctx.drawImage(activeBldgImg, sc * bw, sr * bh, bw, bh, bx, by, dw, dh);
-            ctx.restore();
+            // 建物の壁最下段（doorY付近）を奥行き基準にして、後ろへ回ると屋根に隠れ、前に出ると手前に表示！
+            addSortable(b.y + b.h - 0.15, 1, () => {
+              ctx.save();
+              ctx.shadowColor = "rgba(6, 16, 12, 0.45)";
+              ctx.shadowBlur = 10;
+              ctx.shadowOffsetY = 5;
+              ctx.drawImage(activeBldgImg, sc * bw, sr * bh, bw, bh, bx, by, dw, dh);
+              ctx.restore();
+            });
           });
         }
         if (Array.isArray(m.ff6Props) && this.ff6ObjectsImg.complete && this.ff6ObjectsImg.naturalWidth > 0) {
@@ -1968,30 +2037,31 @@
             if (px0 < -ts * 3 || py0 < -ts * 3 || px0 > w + ts * 3 || py0 > h + ts * 3) return;
             const sc = pr.idx % 3;
             const sr = Math.floor(pr.idx / 3);
-            const scale = pr.scale || 1.25;
+            const scale = pr.scale || 1.15;
             const dw = ts * scale;
             const dh = ts * scale;
             const ox = px0 + (ts - dw) / 2;
             const oy = py0 + ts - dh - 2;
-            ctx.fillStyle = "rgba(6, 16, 12, 0.34)";
-            ctx.beginPath();
-            ctx.ellipse(px0 + ts / 2, py0 + ts - 4, dw * 0.34, ts * 0.15, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.drawImage(this.ff6ObjectsImg, sc * ow, sr * oh, ow, oh, ox, oy, dw, dh);
-            // 街灯の温かい光のゆらぎ
-            if (pr.idx === 4) {
-              const flick = 0.24 + 0.08 * Math.sin(this.time * 5.0 + pr.x * 1.9 + pr.y);
-              const rad = ts * 1.45;
-              const gx = px0 + ts / 2;
-              const gy = oy + dh * 0.22;
-              const grd = ctx.createRadialGradient(gx, gy, 2, gx, gy, rad);
-              grd.addColorStop(0, `rgba(255, 224, 130, ${flick})`);
-              grd.addColorStop(1, "rgba(255, 190, 90, 0)");
-              ctx.fillStyle = grd;
+            addSortable(pr.y + 0.90, 2, () => {
+              ctx.fillStyle = "rgba(6, 16, 12, 0.30)";
               ctx.beginPath();
-              ctx.arc(gx, gy, rad, 0, Math.PI * 2);
+              ctx.ellipse(px0 + ts / 2, py0 + ts - 4, dw * 0.32, ts * 0.14, 0, 0, Math.PI * 2);
               ctx.fill();
-            }
+              ctx.drawImage(this.ff6ObjectsImg, sc * ow, sr * oh, ow, oh, ox, oy, dw, dh);
+              if (pr.idx === 4) {
+                const flick = 0.22 + 0.08 * Math.sin(this.time * 5.0 + pr.x * 1.9 + pr.y);
+                const rad = ts * 1.35;
+                const gx = px0 + ts / 2;
+                const gy = oy + dh * 0.22;
+                const grd = ctx.createRadialGradient(gx, gy, 2, gx, gy, rad);
+                grd.addColorStop(0, `rgba(255, 224, 130, ${flick})`);
+                grd.addColorStop(1, "rgba(255, 190, 90, 0)");
+                ctx.fillStyle = grd;
+                ctx.beginPath();
+                ctx.arc(gx, gy, rad, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            });
           });
         }
       } else if (this.currentMapId !== "field" && !isInterior) {
@@ -1999,11 +2069,11 @@
         houses.forEach(([hx, hy]) => {
           const x = hx * ts - cam.x - ts * 0.15;
           const y = hy * ts - cam.y - ts * 0.35;
-          this.drawLandmarkSprite(ctx, 6, x, y, ts * 2.3, ts * 2.35, true);
+          addSortable(hy + 1.8, 1, () => this.drawLandmarkSprite(ctx, 6, x, y, ts * 2.3, ts * 2.35, true));
         });
         const fx = 10 * ts - cam.x - ts * 0.12;
         const fy = 7 * ts - cam.y - ts * 0.25;
-        this.drawLandmarkSprite(ctx, 7, fx, fy, ts * 2.24, ts * 2.24, true);
+        addSortable(8.8, 1, () => this.drawLandmarkSprite(ctx, 7, fx, fy, ts * 2.24, ts * 2.24, true));
       }
 
       // 2.5 街オブジェ＆西洋風室内家具（ベンチ・街灯・花壇・屋台・暖炉・ピアノ等）
@@ -2016,81 +2086,93 @@
           if (px0 < -ts * 2 || py0 < -ts * 2 || px0 > w + ts * 2 || py0 > h + ts * 2) return;
           const sc = pr.idx % 4;
           const sr = Math.floor(pr.idx / 4);
-          const scale = pr.scale || 1.14;
+          const scale = pr.scale || 1.12;
           const dw = ts * scale;
           const dh = ts * scale;
           const ox = px0 + (ts - dw) / 2;
           const oy = py0 + ts - dh - (pr.idx === 15 ? 4 : 2);
-          if (pr.idx !== 15) {
-            ctx.fillStyle = "rgba(8, 12, 24, 0.32)";
-            ctx.beginPath();
-            ctx.ellipse(px0 + ts / 2, py0 + ts - 5, ts * 0.38, ts * 0.14, 0, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.drawImage(this.propsImg, sc * pw, sr * ph, pw, ph, ox, oy, dw, dh);
-          // 街灯・暖炉・キャンドルの温かい光のゆらぎ
-          if (pr.idx === 1 || pr.idx === 10 || pr.idx === 12) {
-            const flick = 0.22 + 0.08 * Math.sin(this.time * 5.2 + pr.x * 1.7 + pr.y);
-            const rad = pr.idx === 10 ? ts * 1.65 : (pr.idx === 1 ? ts * 1.35 : ts * 0.85);
-            const gx = px0 + ts / 2;
-            const gy = pr.idx === 1 ? py0 + ts * 0.15 : py0 + ts * 0.45;
-            const grd = ctx.createRadialGradient(gx, gy, 2, gx, gy, rad);
-            grd.addColorStop(0, `rgba(255, 224, 130, ${flick})`);
-            grd.addColorStop(1, "rgba(255, 190, 90, 0)");
-            ctx.fillStyle = grd;
-            ctx.beginPath();
-            ctx.arc(gx, gy, rad, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          const sortY = pr.idx === 15 ? (pr.y - 0.5) : (pr.y + 0.88);
+          addSortable(sortY, 2, () => {
+            if (pr.idx !== 15) {
+              ctx.fillStyle = "rgba(8, 12, 24, 0.30)";
+              ctx.beginPath();
+              ctx.ellipse(px0 + ts / 2, py0 + ts - 5, ts * 0.36, ts * 0.13, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.drawImage(this.propsImg, sc * pw, sr * ph, pw, ph, ox, oy, dw, dh);
+            if (pr.idx === 1 || pr.idx === 10 || pr.idx === 12) {
+              const flick = 0.22 + 0.08 * Math.sin(this.time * 5.2 + pr.x * 1.7 + pr.y);
+              const rad = pr.idx === 10 ? ts * 1.65 : (pr.idx === 1 ? ts * 1.35 : ts * 0.85);
+              const gx = px0 + ts / 2;
+              const gy = pr.idx === 1 ? py0 + ts * 0.15 : py0 + ts * 0.45;
+              const grd = ctx.createRadialGradient(gx, gy, 2, gx, gy, rad);
+              grd.addColorStop(0, `rgba(255, 224, 130, ${flick})`);
+              grd.addColorStop(1, "rgba(255, 190, 90, 0)");
+              ctx.fillStyle = grd;
+              ctx.beginPath();
+              ctx.arc(gx, gy, rad, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          });
         });
       }
 
-      // 3. フィールドの立体ミニチュア・ランドマーク＆光の輪
+      // 3. フィールドの立体ミニチュア・ランドマーク＆光の輪（ロケーション別適正アイコン）
       const cleared = this.cb.getCleared ? this.cb.getCleared() : [];
       const FIELD_ICON_MAP = {
-        town_entry: 0, town_forest_entry: 0, town_sea_entry: 0, town_mountain_entry: 0,
-        town_sky_entry: 0, town_snow_entry: 0, town_coral_entry: 0, town_old_entry: 0,
+        // 港町3か所は港町(0)、森・山・雪・旧村は赤い屋根の村(6)、浮遊都市アリアは天空神殿(4)
+        town_entry: 0, town_sea_entry: 0, town_coral_entry: 0,
+        town_forest_entry: 6, town_mountain_entry: 6, town_snow_entry: 6, town_old_entry: 6,
+        town_sky_entry: 4,
         meadow: 1, forest: 2, sea: 3, dock: 4, sky: 4,
-        ice_coral: 5, memory_vault: 2, citadel: 5, hidden_fork: 3, hidden_dojo: 5
+        ice_coral: 3, memory_vault: 2, citadel: 5, hidden_fork: 3, hidden_dojo: 5
+      };
+      const SUBDUNGEON_ICON_MAP = {
+        sq_dng_wind: 3, sq_dng_forge: 3, sq_dng_ice: 3, sq_dng_dragon: 3,
+        sq_dng_cloud: 4, sq_dng_coral: 5,
+        sq_dng_mush: 2, sq_dng_star: 2, sq_dng_ship: 2, sq_dng_archive: 2,
       };
       const seenLabels = new Set();
       (m.landmarks || []).forEach(lm => {
         const cx = lm.x * ts - cam.x + ts / 2;
         const cy = lm.y * ts - cam.y + ts / 2;
+        if (cx < -ts * 4 || cy < -ts * 4 || cx > w + ts * 4 || cy > h + ts * 4) return;
         const pulse = 0.62 + 0.38 * Math.sin(this.time * 3.8);
         const isCleared = lm.action === "stage" && cleared.includes(lm.stageId);
         const isFieldIcon = this.currentMapId === "field" && (lm.id in FIELD_ICON_MAP || lm.badgeType === "subdungeon");
 
+        // 足元の光輪・ドア誘導は常に地面レイヤーに描画
         if (lm.action === "enter_interior") {
-          // 建物の入り口：温かいドア前の光＋小さな誘導矢印（重なるとすぐ中に入れる）
           const glow = 0.26 + 0.16 * Math.sin(this.time * 4.2 + lm.x);
           const arrowBob = Math.sin(this.time * 4.6 + lm.x) * 2.5;
           ctx.save();
-          const grd = ctx.createRadialGradient(cx, cy + ts * 0.12, 2, cx, cy + ts * 0.12, ts * 0.58);
+          const grd = ctx.createRadialGradient(cx, cy + ts * 0.12, 2, cx, cy + ts * 0.12, ts * 0.54);
           grd.addColorStop(0, `rgba(254, 240, 138, ${glow + 0.22})`);
           grd.addColorStop(1, "rgba(251, 191, 36, 0)");
           ctx.fillStyle = grd;
           ctx.beginPath();
-          ctx.arc(cx, cy + ts * 0.12, ts * 0.58, 0, Math.PI * 2);
+          ctx.arc(cx, cy + ts * 0.12, ts * 0.54, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = `rgba(254, 243, 199, ${0.75 + 0.25 * pulse})`;
           ctx.beginPath();
-          ctx.moveTo(cx, cy - ts * 0.28 + arrowBob);
-          ctx.lineTo(cx - 6, cy - ts * 0.14 + arrowBob);
-          ctx.lineTo(cx + 6, cy - ts * 0.14 + arrowBob);
+          ctx.moveTo(cx, cy - ts * 0.26 + arrowBob);
+          ctx.lineTo(cx - 5, cy - ts * 0.13 + arrowBob);
+          ctx.lineTo(cx + 5, cy - ts * 0.13 + arrowBob);
           ctx.closePath();
           ctx.fill();
           ctx.restore();
         } else {
           ctx.save();
-          ctx.strokeStyle = isCleared ? `rgba(74, 222, 128, ${pulse})` : `rgba(250, 204, 21, ${pulse})`;
-          ctx.lineWidth = isFieldIcon ? 3.2 : 2.5;
+          ctx.strokeStyle = isCleared
+            ? `rgba(74, 222, 128, ${pulse * 0.82})`
+            : (lm.badgeType === "subdungeon" ? `rgba(251, 146, 60, ${pulse * 0.85})` : `rgba(250, 204, 21, ${pulse * 0.82})`);
+          ctx.lineWidth = isFieldIcon ? 2.6 : 2.2;
           ctx.beginPath();
           ctx.ellipse(
             cx,
-            cy + ts * (isFieldIcon ? 0.24 : 0.18),
-            ts * (isFieldIcon ? 0.92 : 0.46),
-            ts * (isFieldIcon ? 0.44 : 0.24),
+            cy + ts * (isFieldIcon ? 0.22 : 0.18),
+            ts * (isFieldIcon ? 0.86 : 0.44),
+            ts * (isFieldIcon ? 0.38 : 0.22),
             0, 0, Math.PI * 2
           );
           ctx.stroke();
@@ -2099,46 +2181,46 @@
 
         let drawnSz = 0;
         if (this.currentMapId === "field" && lm.id in FIELD_ICON_MAP) {
-          const bob = lm.id === "sky" ? Math.sin(this.time * 2.4) * 5 : 0;
+          const bob = (lm.id === "sky" || lm.id === "town_sky_entry") ? Math.sin(this.time * 2.4) * 4 : 0;
           const isTown = lm.badgeType === "town";
           const isBigBoss = lm.id === "citadel" || lm.id === "hidden_dojo" || lm.id === "hidden_fork";
-          drawnSz = isBigBoss ? ts * 3.65 : (isTown ? ts * 3.5 : ts * 3.3);
-          this.drawLandmarkSprite(ctx, FIELD_ICON_MAP[lm.id], cx - drawnSz / 2, cy - drawnSz * 0.62 + bob, drawnSz, drawnSz, true);
+          drawnSz = isBigBoss ? ts * 3.35 : (isTown ? ts * 3.05 : ts * 2.95);
+          const iconIdx = FIELD_ICON_MAP[lm.id];
+          addSortable(lm.y + 0.65, 1, () => {
+            this.drawLandmarkSprite(ctx, iconIdx, cx - drawnSz / 2, cy - drawnSz * 0.64 + bob, drawnSz, drawnSz, true);
+          });
         } else if (this.currentMapId === "field" && lm.badgeType === "subdungeon") {
-          // サブクエ専用ダンジョン：大きめの光る石門＆シンボルアイコン
-          const bob = Math.sin(this.time * 3.0 + lm.x) * 3;
-          drawnSz = ts * 2.9;
-          this.drawLandmarkSprite(ctx, 2, cx - drawnSz / 2, cy - drawnSz * 0.58 + bob, drawnSz, drawnSz, true);
-          ctx.save();
-          ctx.strokeStyle = isCleared ? "rgba(74, 222, 128, 0.88)" : "rgba(251, 146, 60, 0.92)";
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(cx, cy - ts * 0.26 + bob, ts * 0.88, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
+          const bob = lm.id === "sq_dng_cloud" ? Math.sin(this.time * 2.6 + lm.x) * 3 : 0;
+          drawnSz = ts * 2.55;
+          const subIdx = SUBDUNGEON_ICON_MAP[lm.id] ?? 2;
+          addSortable(lm.y + 0.65, 1, () => {
+            this.drawLandmarkSprite(ctx, subIdx, cx - drawnSz / 2, cy - drawnSz * 0.62 + bob, drawnSz, drawnSz, true);
+          });
         }
 
         if (!seenLabels.has(lm.label)) {
           seenLabels.add(lm.label);
-          const labelY = drawnSz > 0 ? (cy - drawnSz * 0.62 - 8) : (cy - ts * 0.58);
-          this.drawLabel(ctx, cx, labelY, isCleared ? `✓ ${lm.label}` : lm.label, BADGE_COLORS[lm.badgeType] || "#0f172a");
+          const labelY = drawnSz > 0 ? (cy - drawnSz * 0.62 - 8) : (cy - ts * 0.56);
+          topLabels.push({ cx, y: labelY, text: isCleared ? `✓ ${lm.label}` : lm.label, color: BADGE_COLORS[lm.badgeType] || "#0f172a" });
         }
       });
 
-      // 4. 宝箱（高精細スプライト）
+      // 4. 宝箱（高精細スプライト・Y-sort対応）
       (m.chests || []).forEach(ch => {
         const opened = this.cb.isChestOpened ? this.cb.isChestOpened(ch.id) : false;
         const x = ch.x * ts - cam.x;
         const y = ch.y * ts - cam.y;
         if (x < -ts * 2 || y < -ts * 2 || x > w + ts * 2 || y > h + ts * 2) return;
-        ctx.save();
-        if (opened) ctx.globalAlpha = 0.45;
-        const drawn = this.drawLandmarkSprite(ctx, 8, x - 4, y - 6, ts + 8, ts + 8, true);
-        if (!drawn) {
-          ctx.fillStyle = opened ? "#64748b" : "#d97706";
-          ctx.fillRect(x + 10, y + 14, ts - 20, ts - 22);
-        }
-        ctx.restore();
+        addSortable(ch.y + 0.85, 2, () => {
+          ctx.save();
+          if (opened) ctx.globalAlpha = 0.45;
+          const drawn = this.drawLandmarkSprite(ctx, 8, x - 2, y - 4, ts + 4, ts + 4, true);
+          if (!drawn) {
+            ctx.fillStyle = opened ? "#64748b" : "#d97706";
+            ctx.fillRect(x + 10, y + 14, ts - 20, ts - 22);
+          }
+          ctx.restore();
+        });
       });
 
       // 4.2 フィールドの十字路道標（🪧）
@@ -2147,24 +2229,26 @@
           const x = sg.x * ts - cam.x;
           const y = sg.y * ts - cam.y;
           if (x < -ts || y < -ts || x > w + ts || y > h + ts) return;
-          ctx.fillStyle = "rgba(0,0,0,0.34)";
-          ctx.beginPath();
-          ctx.ellipse(x + ts / 2, y + ts - 6, ts * 0.24, ts * 0.1, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#5c3a1e";
-          ctx.fillRect(x + ts / 2 - 3, y + 16, 6, ts - 22);
-          ctx.fillStyle = "#b57d44";
-          ctx.strokeStyle = "#3f2612";
-          ctx.lineWidth = 2;
-          ctx.fillRect(x + 9, y + 10, ts - 18, 15);
-          ctx.strokeRect(x + 9, y + 10, ts - 18, 15);
-          ctx.fillStyle = "#fef3c7";
-          ctx.fillRect(x + 13, y + 15, ts - 26, 2);
-          ctx.fillRect(x + 15, y + 19, ts - 30, 2);
+          addSortable(sg.y + 0.85, 2, () => {
+            ctx.fillStyle = "rgba(0,0,0,0.34)";
+            ctx.beginPath();
+            ctx.ellipse(x + ts / 2, y + ts - 6, ts * 0.24, ts * 0.1, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#5c3a1e";
+            ctx.fillRect(x + ts / 2 - 3, y + 16, 6, ts - 22);
+            ctx.fillStyle = "#b57d44";
+            ctx.strokeStyle = "#3f2612";
+            ctx.lineWidth = 2;
+            ctx.fillRect(x + 9, y + 10, ts - 18, 15);
+            ctx.strokeRect(x + 9, y + 10, ts - 18, 15);
+            ctx.fillStyle = "#fef3c7";
+            ctx.fillRect(x + 13, y + 15, ts - 26, 2);
+            ctx.fillRect(x + 15, y + 19, ts - 30, 2);
+          });
         });
       }
 
-      // 4.4 世界の名所モニュメント（12か所）
+      // 4.4 世界の名所モニュメント（12か所：石造台座つきで地面に自然に接地）
       if (this.currentMapId === "field" && Array.isArray(m.wonders)) {
         m.wonders.forEach(wd => {
           const cx = wd.x * ts - cam.x + ts / 2;
@@ -2172,19 +2256,33 @@
           if (cx < -ts * 2 || cy < -ts * 2 || cx > w + ts * 2 || cy > h + ts * 2) return;
           const found = this.cb.isWonderFound ? this.cb.isWonderFound(wd.id) : false;
           const pulse = 0.55 + 0.45 * Math.sin(this.time * 3.4 + wd.x);
-          ctx.save();
-          ctx.strokeStyle = found ? `rgba(74, 222, 128, ${pulse})` : `rgba(253, 224, 71, ${pulse})`;
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy + ts * 0.22, ts * 0.52, ts * 0.24, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          const bob = Math.sin(this.time * 2.8 + wd.x) * 3;
-          ctx.font = "24px sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(wd.icon || "🏛", cx, cy - 4 + bob);
-          ctx.restore();
-          this.drawLabel(ctx, cx, cy - ts * 0.65, found ? `✓ ${wd.name}` : `★ ${wd.name}`, found ? "#15803d" : "#b45309");
+          addSortable(wd.y + 0.82, 2, () => {
+            ctx.save();
+            // 石造の小さな丸台座＆落ち影
+            ctx.fillStyle = "rgba(10, 18, 28, 0.36)";
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + ts * 0.26, ts * 0.48, ts * 0.22, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#cbd5e1";
+            ctx.strokeStyle = "#475569";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + ts * 0.16, ts * 0.40, ts * 0.18, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = found ? `rgba(74, 222, 128, ${pulse})` : `rgba(253, 224, 71, ${pulse})`;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + ts * 0.18, ts * 0.52, ts * 0.24, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            const bob = Math.sin(this.time * 2.6 + wd.x) * 2.2;
+            ctx.font = "22px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(wd.icon || "🏛", cx, cy - 6 + bob);
+            ctx.restore();
+          });
+          topLabels.push({ cx, y: cy - ts * 0.68, text: found ? `✓ ${wd.name}` : `★ ${wd.name}`, color: found ? "#15803d" : "#b45309" });
         });
       }
 
@@ -2222,76 +2320,77 @@
         });
       }
 
-      // 5. NPC
+      // 5. NPC（Y-sort対応・ラベルは最前面）
+      const resolveNpcSprite = (n) => {
+        const nm = (n.name || "") + " " + (n.id || "");
+        if (nm.includes("大王")) return { img: this.mapNpcsImg, cols: 3, rows: 2, idx: 5 };
+        if (nm.includes("ゆっこ")) return { img: this.mapNpcsImg, cols: 3, rows: 2, idx: 0 };
+        if (nm.includes("こっちゃん")) return { img: this.mapNpcsImg, cols: 3, rows: 2, idx: 1 };
+        if (nm.includes("まーちゃん")) return { img: this.mapNpcsImg, cols: 3, rows: 2, idx: 2 };
+        if (nm.includes("ことかっぱ")) return { img: this.mapNpcsImg, cols: 3, rows: 2, idx: 4 };
+        if (nm.includes("マッキー")) return { img: this.mapNpcsImg, cols: 3, rows: 2, idx: 3 };
+        if (typeof n.villagerIdx === "number" && n.villagerIdx >= 0 && n.villagerIdx < 10) {
+          return { img: this.villagers10Img, cols: 5, rows: 2, idx: n.villagerIdx };
+        }
+        if (n.action === "ferry" || nm.includes("船長") || nm.includes("漁師") || nm.includes("釣り")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 4 };
+        if (n.action === "ship_event" || n.action === "airship_event" || nm.includes("造船") || nm.includes("親方") || nm.includes("技師") || nm.includes("整備士") || nm.includes("鍛冶")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 5 };
+        if (nm.includes("門番") || nm.includes("兵士") || nm.includes("隊長") || nm.includes("剣豪")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 6 };
+        if (nm.includes("女将") || nm.includes("薬草")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 7 };
+        if (nm.includes("楽士") || nm.includes("詩人") || nm.includes("音楽家")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 8 };
+        if (nm.includes("郵便") || nm.includes("ガイド") || nm.includes("探検") || nm.includes("案内人")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 9 };
+        if (nm.includes("パン屋") || nm.includes("番頭")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 0 };
+        if (nm.includes("お花") || nm.includes("看板娘") || nm.includes("お姉さん") || nm.includes("市場") || nm.includes("娘")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 1 };
+        if (nm.includes("少年") || nm.includes("子ども")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 2 };
+        if (nm.includes("じいさん") || nm.includes("おじいさん") || nm.includes("図書館長") || nm.includes("灯台守") || nm.includes("村長") || nm.includes("フクロウ") || nm.includes("鑑定士")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 3 };
+        return { img: this.villagers10Img, cols: 5, rows: 2, idx: (Math.abs(n.x * 7 + n.y * 3) % 10) };
+      };
+
       (m.npcs || []).forEach(npc => {
         const x = npc.x * ts - cam.x;
         const y = npc.y * ts - cam.y;
+        if (x < -ts * 2 || y < -ts * 2 || x > w + ts * 2 || y > h + ts * 2) return;
         const bob = Math.sin(this.time * 3 + npc.x) * 2;
-        ctx.fillStyle = "rgba(0,0,0,0.38)";
-        ctx.beginPath();
-        ctx.ellipse(x + ts / 2, y + ts - 6, ts * 0.3, ts * 0.12, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        const resolveNpcSprite = (n) => {
-          // 名前とIDのみで主要メンバーを判定（spriteパス文字列に引きずられないように修正）
-          const nm = (n.name || "") + " " + (n.id || "");
-          if (nm.includes("大王")) return { img: this.mapNpcsImg, cols: 3, rows: 2, idx: 5 };
-          if (nm.includes("ゆっこ")) return { img: this.mapNpcsImg, cols: 3, rows: 2, idx: 0 };
-          if (nm.includes("こっちゃん")) return { img: this.mapNpcsImg, cols: 3, rows: 2, idx: 1 };
-          if (nm.includes("まーちゃん")) return { img: this.mapNpcsImg, cols: 3, rows: 2, idx: 2 };
-          if (nm.includes("ことかっぱ")) return { img: this.mapNpcsImg, cols: 3, rows: 2, idx: 4 };
-          if (nm.includes("マッキー")) return { img: this.mapNpcsImg, cols: 3, rows: 2, idx: 3 };
-          // 10種類の専用村人ドット絵シート（5x2）
-          if (typeof n.villagerIdx === "number" && n.villagerIdx >= 0 && n.villagerIdx < 10) {
-            return { img: this.villagers10Img, cols: 5, rows: 2, idx: n.villagerIdx };
-          }
-          if (n.action === "ferry" || nm.includes("船長") || nm.includes("漁師") || nm.includes("釣り")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 4 };
-          if (n.action === "ship_event" || n.action === "airship_event" || nm.includes("造船") || nm.includes("親方") || nm.includes("技師") || nm.includes("整備士") || nm.includes("鍛冶")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 5 };
-          if (nm.includes("門番") || nm.includes("兵士") || nm.includes("隊長") || nm.includes("剣豪")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 6 };
-          if (nm.includes("女将") || nm.includes("薬草")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 7 };
-          if (nm.includes("楽士") || nm.includes("詩人") || nm.includes("音楽家")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 8 };
-          if (nm.includes("郵便") || nm.includes("ガイド") || nm.includes("探検") || nm.includes("案内人")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 9 };
-          if (nm.includes("パン屋") || nm.includes("番頭")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 0 };
-          if (nm.includes("お花") || nm.includes("看板娘") || nm.includes("お姉さん") || nm.includes("市場") || nm.includes("娘")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 1 };
-          if (nm.includes("少年") || nm.includes("子ども")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 2 };
-          if (nm.includes("じいさん") || nm.includes("おじいさん") || nm.includes("図書館長") || nm.includes("灯台守") || nm.includes("村長") || nm.includes("フクロウ") || nm.includes("鑑定士")) return { img: this.villagers10Img, cols: 5, rows: 2, idx: 3 };
-          return { img: this.villagers10Img, cols: 5, rows: 2, idx: (Math.abs(n.x * 7 + n.y * 3) % 10) };
-        };
         const spInfo = resolveNpcSprite(npc);
-        if (spInfo.img && spInfo.img.complete && spInfo.img.naturalWidth > 0) {
-          const cols = spInfo.cols || 3;
-          const rows = spInfo.rows || 2;
-          const cw = spInfo.img.naturalWidth / cols;
-          const ch = spInfo.img.naturalHeight / rows;
-          const sc = spInfo.idx % cols;
-          const sr = Math.floor(spInfo.idx / cols);
-          ctx.drawImage(spInfo.img, sc * cw, sr * ch, cw, ch, x - 8, y - 18 + bob, ts + 16, ts + 16);
-        } else if (this.npcImgs[npc.sprite] && this.npcImgs[npc.sprite].complete && this.npcImgs[npc.sprite].naturalWidth > 0) {
-          const img = this.npcImgs[npc.sprite];
-          ctx.drawImage(img, 0, 0, img.naturalWidth / 2, img.naturalHeight / 2, x - 6, y - 16 + bob, ts + 12, ts + 12);
-        } else {
-          ctx.fillStyle = "#38bdf8";
+        addSortable(npc.y + 0.94, 3, () => {
+          ctx.fillStyle = "rgba(0,0,0,0.36)";
           ctx.beginPath();
-          ctx.arc(x + ts / 2, y + ts / 2, ts * 0.34, 0, Math.PI * 2);
+          ctx.ellipse(x + ts / 2, y + ts - 6, ts * 0.3, ts * 0.12, 0, 0, Math.PI * 2);
           ctx.fill();
-        }
-        this.drawLabel(ctx, x + ts / 2, y - 14, npc.name, "rgba(15, 23, 42, 0.88)");
+          if (spInfo.img && spInfo.img.complete && spInfo.img.naturalWidth > 0) {
+            const cols = spInfo.cols || 3;
+            const rows = spInfo.rows || 2;
+            const cw = spInfo.img.naturalWidth / cols;
+            const ch = spInfo.img.naturalHeight / rows;
+            const sc = spInfo.idx % cols;
+            const sr = Math.floor(spInfo.idx / cols);
+            ctx.drawImage(spInfo.img, sc * cw, sr * ch, cw, ch, x - 8, y - 18 + bob, ts + 16, ts + 16);
+          } else if (this.npcImgs[npc.sprite] && this.npcImgs[npc.sprite].complete && this.npcImgs[npc.sprite].naturalWidth > 0) {
+            const img = this.npcImgs[npc.sprite];
+            ctx.drawImage(img, 0, 0, img.naturalWidth / 2, img.naturalHeight / 2, x - 6, y - 16 + bob, ts + 12, ts + 12);
+          } else {
+            ctx.fillStyle = "#38bdf8";
+            ctx.beginPath();
+            ctx.arc(x + ts / 2, y + ts / 2, ts * 0.34, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+        topLabels.push({ cx: x + ts / 2, y: y - 14, text: npc.name, color: "rgba(15, 23, 42, 0.88)" });
         if (npc.questId && this.cb.getQuestStatus) {
           const st = this.cb.getQuestStatus(npc.questId);
           const mark = st === "done" ? "✓" : (st === "ready" ? "！" : (st === "active" ? "？" : "！"));
           const col = st === "done" ? "#16a34a" : (st === "ready" ? "#0284c7" : (st === "active" ? "#d97706" : "#eab308"));
           const qBob = Math.sin(this.time * 5 + npc.x) * 3;
-          this.drawLabel(ctx, x + ts / 2, y - 34 + qBob, mark, col);
+          topLabels.push({ cx: x + ts / 2, y: y - 34 + qBob, text: mark, color: col });
         } else if (this.cb.getNpcEventMark) {
           const em = this.cb.getNpcEventMark(npc);
           if (em) {
             const qBob = Math.sin(this.time * 5 + npc.x) * 3;
-            this.drawLabel(ctx, x + ts / 2, y - 34 + qBob, em.mark, em.color);
+            topLabels.push({ cx: x + ts / 2, y: y - 34 + qBob, text: em.mark, color: em.color });
           }
         }
       });
 
-      // 5.2 街に遊びに来ている改心した魔物（良いバージョン）を描画
+      // 5.2 街に遊びに来ている改心した魔物（Y-sort対応）
       const visitors = this.getTownVisitors();
       if (visitors.length > 0) {
         visitors.forEach(vis => {
@@ -2299,77 +2398,76 @@
           const vy = vis.y * ts - cam.y;
           if (vx < -ts * 2 || vy < -ts * 2 || vx > w + ts * 2 || vy > h + ts * 2) return;
           const hop = Math.abs(Math.sin(this.time * 3.8 + vis.x)) * 5;
-          ctx.fillStyle = "rgba(0,0,0,0.34)";
-          ctx.beginPath();
-          ctx.ellipse(vx + ts / 2, vy + ts - 6, ts * 0.34, ts * 0.13, 0, 0, Math.PI * 2);
-          ctx.fill();
-          const vImg = this.monsterImgs[vis.goodSheet];
-          if (vImg && vImg.complete && vImg.naturalWidth > 0) {
-            const cw = vImg.naturalWidth / 2;
-            const ch = vImg.naturalHeight / 2;
-            const sc = vis.idx % 2;
-            const sr = Math.floor(vis.idx / 2);
-            const sz = ts * 1.25;
-            ctx.drawImage(vImg, sc * cw, sr * ch, cw, ch, vx + (ts - sz) / 2, vy + ts - sz - 4 - hop, sz, sz);
-          }
-          this.drawLabel(ctx, vx + ts / 2, vy - 16 - hop, `♪ ${vis.name}`, "rgba(15, 118, 110, 0.92)");
+          addSortable(vis.y + 0.94, 3, () => {
+            ctx.fillStyle = "rgba(0,0,0,0.34)";
+            ctx.beginPath();
+            ctx.ellipse(vx + ts / 2, vy + ts - 6, ts * 0.34, ts * 0.13, 0, 0, Math.PI * 2);
+            ctx.fill();
+            const vImg = this.monsterImgs[vis.goodSheet];
+            if (vImg && vImg.complete && vImg.naturalWidth > 0) {
+              const cw = vImg.naturalWidth / 2;
+              const ch = vImg.naturalHeight / 2;
+              const sc = vis.idx % 2;
+              const sr = Math.floor(vis.idx / 2);
+              const sz = ts * 1.2;
+              ctx.drawImage(vImg, sc * cw, sr * ch, cw, ch, vx + (ts - sz) / 2, vy + ts - sz - 4 - hop, sz, sz);
+            }
+          });
+          topLabels.push({ cx: vx + ts / 2, y: vy - 16 - hop, text: `♪ ${vis.name}`, color: "rgba(15, 118, 110, 0.92)" });
         });
       }
 
-      // 5.5 フィールド・シンボルモンスター描画（接触でバトル、レア魔物は金色オーラ！）
+      // 5.5 フィールド・シンボルモンスター描画（Y-sort対応）
       if (this.currentMapId === "field" && this.fieldMonsters.length > 0) {
         this.fieldMonsters.forEach(fm => {
           const mx = fm.px * ts - cam.x;
           const my = fm.py * ts - cam.y;
           if (mx < -ts * 2 || my < -ts * 2 || mx > w + ts * 2 || my > h + ts * 2) return;
           const hop = Math.abs(Math.sin(this.time * (fm.alert ? 9.5 : 4.8) + fm.phase)) * (fm.alert ? 7 : 4);
-
-          if (fm.isRare) {
-            const aura = 0.45 + 0.35 * Math.sin(this.time * 7 + fm.phase);
-            const grd = ctx.createRadialGradient(mx + ts / 2, my + ts / 2 - hop, 4, mx + ts / 2, my + ts / 2 - hop, ts * 0.9);
-            grd.addColorStop(0, `rgba(254, 240, 138, ${aura})`);
-            grd.addColorStop(1, "rgba(250, 204, 21, 0)");
-            ctx.fillStyle = grd;
+          addSortable(fm.py + 0.94, 3, () => {
+            if (fm.isRare) {
+              const aura = 0.45 + 0.35 * Math.sin(this.time * 7 + fm.phase);
+              const grd = ctx.createRadialGradient(mx + ts / 2, my + ts / 2 - hop, 4, mx + ts / 2, my + ts / 2 - hop, ts * 0.9);
+              grd.addColorStop(0, `rgba(254, 240, 138, ${aura})`);
+              grd.addColorStop(1, "rgba(250, 204, 21, 0)");
+              ctx.fillStyle = grd;
+              ctx.beginPath();
+              ctx.arc(mx + ts / 2, my + ts / 2 - hop, ts * 0.9, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = "rgba(0,0,0,0.38)";
             ctx.beginPath();
-            ctx.arc(mx + ts / 2, my + ts / 2 - hop, ts * 0.9, 0, Math.PI * 2);
+            ctx.ellipse(mx + ts / 2, my + ts - 6, ts * 0.34, ts * 0.13, 0, 0, Math.PI * 2);
             ctx.fill();
-          }
-
-          // 足元の影＆警戒リング
-          ctx.fillStyle = "rgba(0,0,0,0.38)";
-          ctx.beginPath();
-          ctx.ellipse(mx + ts / 2, my + ts - 6, ts * 0.34, ts * 0.13, 0, 0, Math.PI * 2);
-          ctx.fill();
-          if (fm.alert) {
-            ctx.strokeStyle = fm.isRare ? "rgba(250, 204, 21, 0.95)" : "rgba(239, 68, 68, 0.85)";
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.ellipse(mx + ts / 2, my + ts - 6, ts * 0.44, ts * 0.18, 0, 0, Math.PI * 2);
-            ctx.stroke();
-          }
-
-          const mImg = this.monsterImgs[fm.sheet];
-          if (mImg && mImg.complete && mImg.naturalWidth > 0) {
-            const cw = mImg.naturalWidth / 2;
-            const ch = mImg.naturalHeight / 2;
-            const sc = fm.idx % 2;
-            const sr = Math.floor(fm.idx / 2);
-            const sz = ts * 1.18;
-            ctx.save();
-            if (fm.isRare) ctx.filter = "brightness(1.22) saturate(1.4) drop-shadow(0 0 6px #facc15)";
-            ctx.drawImage(mImg, sc * cw, sr * ch, cw, ch, mx + (ts - sz) / 2, my + ts - sz - 4 - hop, sz, sz);
-            ctx.restore();
-          } else {
-            ctx.fillStyle = fm.isRare ? "#facc15" : "#ef4444";
-            ctx.beginPath();
-            ctx.arc(mx + ts / 2, my + ts / 2 - hop, ts * 0.34, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
+            if (fm.alert) {
+              ctx.strokeStyle = fm.isRare ? "rgba(250, 204, 21, 0.95)" : "rgba(239, 68, 68, 0.85)";
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.ellipse(mx + ts / 2, my + ts - 6, ts * 0.44, ts * 0.18, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            const mImg = this.monsterImgs[fm.sheet];
+            if (mImg && mImg.complete && mImg.naturalWidth > 0) {
+              const cw = mImg.naturalWidth / 2;
+              const ch = mImg.naturalHeight / 2;
+              const sc = fm.idx % 2;
+              const sr = Math.floor(fm.idx / 2);
+              const sz = ts * 1.16;
+              ctx.save();
+              if (fm.isRare) ctx.filter = "brightness(1.22) saturate(1.4) drop-shadow(0 0 6px #facc15)";
+              ctx.drawImage(mImg, sc * cw, sr * ch, cw, ch, mx + (ts - sz) / 2, my + ts - sz - 4 - hop, sz, sz);
+              ctx.restore();
+            } else {
+              ctx.fillStyle = fm.isRare ? "#facc15" : "#ef4444";
+              ctx.beginPath();
+              ctx.arc(mx + ts / 2, my + ts / 2 - hop, ts * 0.34, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          });
           if (fm.isRare) {
-            this.drawLabel(ctx, mx + ts / 2, my - 14 - hop, fm.alert ? "✨逃げる！" : "✨レア！", "#ca8a04");
+            topLabels.push({ cx: mx + ts / 2, y: my - 14 - hop, text: fm.alert ? "✨逃げる！" : "✨レア！", color: "#ca8a04" });
           } else if (fm.alert) {
-            this.drawLabel(ctx, mx + ts / 2, my - 12 - hop, "！", "#dc2626");
+            topLabels.push({ cx: mx + ts / 2, y: my - 12 - hop, text: "！", color: "#dc2626" });
           }
         });
       }
@@ -2408,19 +2506,21 @@
         }
       };
 
-      // 5.7 港町に停泊している定期連絡船
+      // 5.7 港町に停泊している定期連絡船（Y-sort対応）
       if (this.currentMapId !== "field" && m.harborShip) {
         const hs = m.harborShip;
         const hx = hs.x * ts - cam.x + ts / 2;
         const hy = hs.y * ts - cam.y + ts / 2;
         if (hx > -ts * 3 && hy > -ts * 3 && hx < w + ts * 3 && hy < h + ts * 3) {
           const bob = Math.sin(this.time * 2.4) * 3.0;
-          ctx.fillStyle = "rgba(8, 30, 62, 0.38)";
-          ctx.beginPath();
-          ctx.ellipse(hx, hy + ts * 0.44, ts * 0.85, ts * 0.28, 0, 0, Math.PI * 2);
-          ctx.fill();
-          drawShipSprite(hx, hy - 8 + bob, hs.dir ?? 2, ts * 2.15);
-          this.drawLabel(ctx, hx, hy - ts * 1.15 + bob, "⚓ 定期連絡船", "rgba(15, 118, 110, 0.92)");
+          addSortable(hs.y + 0.9, 2, () => {
+            ctx.fillStyle = "rgba(8, 30, 62, 0.38)";
+            ctx.beginPath();
+            ctx.ellipse(hx, hy + ts * 0.44, ts * 0.85, ts * 0.28, 0, 0, Math.PI * 2);
+            ctx.fill();
+            drawShipSprite(hx, hy - 8 + bob, hs.dir ?? 2, ts * 2.1);
+          });
+          topLabels.push({ cx: hx, y: hy - ts * 1.12 + bob, text: "⚓ 定期連絡船", color: "rgba(15, 118, 110, 0.92)" });
         }
       }
 
@@ -2430,14 +2530,16 @@
         const sy = this.shipPos.y * ts - cam.y + ts / 2;
         if (sx > -ts * 3 && sy > -ts * 3 && sx < w + ts * 3 && sy < h + ts * 3) {
           const waveBob = Math.sin(this.time * 2.6) * 2.6;
-          ctx.fillStyle = "rgba(8, 30, 62, 0.38)";
-          ctx.beginPath();
-          ctx.ellipse(sx, sy + ts * 0.42, ts * 0.72, ts * 0.24, 0, 0, Math.PI * 2);
-          ctx.fill();
-          drawShipSprite(sx, sy - 6 + waveBob, this.shipPos.dir ?? 2, ts * 1.9);
+          addSortable(this.shipPos.y + 0.9, 2, () => {
+            ctx.fillStyle = "rgba(8, 30, 62, 0.38)";
+            ctx.beginPath();
+            ctx.ellipse(sx, sy + ts * 0.42, ts * 0.72, ts * 0.24, 0, 0, Math.PI * 2);
+            ctx.fill();
+            drawShipSprite(sx, sy - 6 + waveBob, this.shipPos.dir ?? 2, ts * 1.9);
+          });
           const dShip = Math.hypot(this.shipPos.x - this.player.px, this.shipPos.y - this.player.py);
           if (dShip <= 8.5) {
-            this.drawLabel(ctx, sx, sy - ts * 1.05 + waveBob, "⛵ メロディ号（乗る）", "rgba(3, 105, 161, 0.92)");
+            topLabels.push({ cx: sx, y: sy - ts * 1.05 + waveBob, text: "⛵ メロディ号（乗る）", color: "rgba(3, 105, 161, 0.92)" });
           }
         }
       }
@@ -2448,26 +2550,85 @@
         const ay = this.airshipPos.y * ts - cam.y + ts / 2;
         if (ax > -ts * 3 && ay > -ts * 3 && ax < w + ts * 3 && ay < h + ts * 3) {
           const idleBob = Math.sin(this.time * 2.8) * 2.2;
-          ctx.fillStyle = "rgba(5, 12, 28, 0.42)";
-          ctx.beginPath();
-          ctx.ellipse(ax, ay + ts * 0.46, ts * 0.78, ts * 0.3, 0, 0, Math.PI * 2);
-          ctx.fill();
-          drawAirshipSprite(ax, ay - 6 + idleBob, this.airshipPos.dir ?? 2, ts * 2.05, 0);
+          addSortable(this.airshipPos.y + 0.9, 2, () => {
+            ctx.fillStyle = "rgba(5, 12, 28, 0.42)";
+            ctx.beginPath();
+            ctx.ellipse(ax, ay + ts * 0.46, ts * 0.78, ts * 0.3, 0, 0, Math.PI * 2);
+            ctx.fill();
+            drawAirshipSprite(ax, ay - 6 + idleBob, this.airshipPos.dir ?? 2, ts * 2.05, 0);
+          });
           const dPlayer = Math.hypot(this.airshipPos.x - this.player.px, this.airshipPos.y - this.player.py);
           if (dPlayer <= 7.5) {
-            this.drawLabel(ctx, ax, ay - ts * 1.05 + idleBob, "🚀 飛空艇（乗る）", "rgba(14, 116, 144, 0.92)");
+            topLabels.push({ cx: ax, y: ay - ts * 1.05 + idleBob, text: "🚀 飛空艇（乗る）", color: "rgba(14, 116, 144, 0.92)" });
           }
         }
       }
 
-      // 6. プレイヤー（ゆっこ先生 4方向歩行）・帆船航海・飛空艇飛行演出
+      // 6. プレイヤー（徒歩＆帆船はY-sortへ参加、飛行中の飛空艇は上空最前面へ）
       const px = this.player.px * ts - cam.x;
       const py = this.player.py * ts - cam.y;
       const alt = this.currentMapId === "field" ? this.airshipAlt : 0;
       const showAirshipFlight = this.currentMapId === "field" && (this.airship || alt > 0.02);
       const showShipSail = this.currentMapId === "field" && this.ship && !showAirshipFlight;
 
-      // 6.2 飛行中：眼下を流れる高高度の雲海パララックス
+      if (!showAirshipFlight) {
+        addSortable(this.player.py + 0.95, 4, () => {
+          if (showShipSail) {
+            if (this.shipParticles.length > 0) {
+              ctx.save();
+              this.shipParticles.forEach(pt => {
+                const ratio = Math.max(0, pt.life / pt.maxLife);
+                const ptx = pt.x * ts - cam.x;
+                const pty = pt.y * ts - cam.y;
+                ctx.fillStyle = `rgba(224, 247, 255, ${ratio * 0.75})`;
+                ctx.beginPath();
+                ctx.arc(ptx, pty, pt.size * ratio, 0, Math.PI * 2);
+                ctx.fill();
+              });
+              ctx.restore();
+            }
+            const waveBob = Math.sin(this.time * 3.8) * 2.8;
+            ctx.fillStyle = "rgba(8, 30, 62, 0.38)";
+            ctx.beginPath();
+            ctx.ellipse(px + ts / 2, py + ts * 0.86, ts * 0.72, ts * 0.24, 0, 0, Math.PI * 2);
+            ctx.fill();
+            drawShipSprite(px + ts / 2, py + ts * 0.42 + waveBob, this.player.dir, ts * 1.95);
+          } else {
+            ctx.fillStyle = "rgba(0,0,0,0.42)";
+            ctx.beginPath();
+            ctx.ellipse(px + ts / 2, py + ts - 5, ts * 0.32, ts * 0.14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (this.playerImg.complete && this.playerImg.naturalWidth > 0) {
+              const fw = this.playerImg.naturalWidth / 4;
+              const fh = this.playerImg.naturalHeight / 4;
+              ctx.drawImage(
+                this.playerImg,
+                this.player.walkFrame * fw, this.player.dir * fh, fw, fh,
+                px - 8, py - 18, ts + 16, ts + 16
+              );
+            } else {
+              ctx.fillStyle = "#facc15";
+              ctx.beginPath();
+              ctx.arc(px + ts / 2, py + ts / 2, ts * 0.36, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        });
+      }
+
+      // すべての立体オブジェクトをY座標昇順で描画！
+      ySortQueue.sort((a, b) => (a.sortY - b.sortY) || (a.order - b.order));
+      for (let i = 0; i < ySortQueue.length; i++) {
+        ySortQueue[i].drawFn();
+      }
+
+      // ラベル類は立体物に隠れないよう最前面レイヤーで描画
+      for (let i = 0; i < topLabels.length; i++) {
+        const lb = topLabels[i];
+        this.drawLabel(ctx, lb.cx, lb.y, lb.text, lb.color);
+      }
+
+      // 6.2 飛行中：眼下を流れる高高度の雲海パララックス＆飛空艇本体
       if (this.currentMapId === "field" && alt > 0.05) {
         ctx.save();
         for (let i = 0; i < 9; i++) {
@@ -2497,13 +2658,11 @@
         const shadowScale = 0.84 - 0.26 * alt;
         const shadowY = py + ts * 0.96 + 24 * alt;
 
-        // 地上への大きな落ち影（高度感の演出）
         ctx.fillStyle = `rgba(4, 10, 26, ${0.42 - 0.16 * alt})`;
         ctx.beginPath();
         ctx.ellipse(px + ts / 2, shadowY, ts * shadowScale, ts * 0.34 * shadowScale, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // クリスタル推進の光の軌跡パーティクル
         if (this.airshipParticles.length > 0) {
           ctx.save();
           this.airshipParticles.forEach(pt => {
@@ -2518,52 +2677,10 @@
           ctx.restore();
         }
 
-        // 旋回時のわずかな傾き＋4方向飛空艇スプライト
         const bankTilt = this.player.moving && (this.player.dir === 1 || this.player.dir === 2)
           ? (this.player.dir === 2 ? 0.045 : -0.045) * alt
           : 0;
         drawAirshipSprite(px + ts / 2, py + ts * 0.42 - flyLift, this.player.dir, shipSz, bankTilt);
-      } else if (showShipSail) {
-        // 帆船の白い航跡パーティクル
-        if (this.shipParticles.length > 0) {
-          ctx.save();
-          this.shipParticles.forEach(pt => {
-            const ratio = Math.max(0, pt.life / pt.maxLife);
-            const ptx = pt.x * ts - cam.x;
-            const pty = pt.y * ts - cam.y;
-            ctx.fillStyle = `rgba(224, 247, 255, ${ratio * 0.75})`;
-            ctx.beginPath();
-            ctx.arc(ptx, pty, pt.size * ratio, 0, Math.PI * 2);
-            ctx.fill();
-          });
-          ctx.restore();
-        }
-        const waveBob = Math.sin(this.time * 3.8) * 2.8;
-        ctx.fillStyle = "rgba(8, 30, 62, 0.38)";
-        ctx.beginPath();
-        ctx.ellipse(px + ts / 2, py + ts * 0.86, ts * 0.72, ts * 0.24, 0, 0, Math.PI * 2);
-        ctx.fill();
-        drawShipSprite(px + ts / 2, py + ts * 0.42 + waveBob, this.player.dir, ts * 1.95);
-      } else {
-        ctx.fillStyle = "rgba(0,0,0,0.42)";
-        ctx.beginPath();
-        ctx.ellipse(px + ts / 2, py + ts - 5, ts * 0.32, ts * 0.14, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (this.playerImg.complete && this.playerImg.naturalWidth > 0) {
-          const fw = this.playerImg.naturalWidth / 4;
-          const fh = this.playerImg.naturalHeight / 4;
-          ctx.drawImage(
-            this.playerImg,
-            this.player.walkFrame * fw, this.player.dir * fh, fw, fh,
-            px - 8, py - 18, ts + 16, ts + 16
-          );
-        } else {
-          ctx.fillStyle = "#facc15";
-          ctx.beginPath();
-          ctx.arc(px + ts / 2, py + ts / 2, ts * 0.36, 0, Math.PI * 2);
-          ctx.fill();
-        }
       }
 
       // 7. HD-2D 流れる雲の影＆大陸ごとの環境パーティクル・色調演出

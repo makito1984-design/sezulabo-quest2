@@ -149,10 +149,9 @@ html, body {
 /* 2. FF6風 フィールド＆街探索画面 */
 .world-header {
   position: relative; z-index: 10;
-  margin: 10px 12px 6px; padding: 8px 14px;
-  padding-right: 175px;
+  margin: 50px 12px 6px; padding: 8px 14px;
   display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: 10px;
+  flex-wrap: wrap; gap: 8px;
 }
 .world-title { font-size: 16px; font-weight: 800; color: var(--gold); }
 .world-progress { font-size: 13px; font-weight: 700; color: #fff; }
