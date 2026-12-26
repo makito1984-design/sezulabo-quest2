@@ -236,7 +236,7 @@ html, body {
 
 /* クイック章選択モーダル */
 .chapter-modal {
-  width: min(620px, 94vw); padding: 16px 18px;
+  width: min(620px, 94vw); max-height: 86vh; overflow-y: auto; padding: 16px 18px;
   display: flex; flex-direction: column; gap: 10px;
 }
 .chapter-modal-head {
@@ -554,10 +554,10 @@ html, body {
   100% { transform: translateX(-100%); opacity: 0; }
 }
 
-/* クイズモーダル */
+/* モーダル共通背景（全画面最前面固定・ヘッダー被りや見切れを完全防止） */
 .modal-backdrop {
-  position: absolute; inset: 0; z-index: 30;
-  background: rgba(5, 10, 22, 0.68);
+  position: fixed; inset: 0; z-index: 80;
+  background: rgba(5, 10, 22, 0.72);
   display: flex; align-items: center; justify-content: center;
   padding: 16px;
 }
@@ -2765,6 +2765,24 @@ html, body {
   border-color: #fbbf24;
   background: rgba(180, 83, 9, 0.45);
   color: #fef08a;
+}
+
+/* ロック中の章カード＆クエスト帳フッター */
+.chapter-card.locked {
+  opacity: 0.58;
+  filter: grayscale(0.35);
+  border-style: dashed;
+}
+.chapter-card.locked b::before {
+  content: "🔒 ";
+}
+.quest-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
 }
 .tc-form-grid {
   display: grid;

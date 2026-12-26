@@ -510,7 +510,7 @@
 
     preloadNpcSprites() {
       Object.values(this.data.maps).forEach(m => {
-        (m.npcs || []).forEach(npc => {
+        this.getActiveNpcs(m).forEach(npc => {
           if (npc.sprite && !this.npcImgs[npc.sprite]) {
             const img = new Image();
             img.src = npc.sprite;
@@ -682,7 +682,7 @@
         return false;
       }
       if ((m.blockedTiles || []).includes(tile)) return true;
-      if ((m.npcs || []).some(n => n.x === x && n.y === y)) return true;
+      if (this.getActiveNpcs(m).some(n => n.x === x && n.y === y)) return true;
       if (this.getTownVisitors().some(v => v.x === x && v.y === y)) return true;
       if ((m.chests || []).some(c => c.x === x && c.y === y)) return true;
       if ((m.props || []).some(p => p.solid !== false && p.x === x && p.y === y)) return true;
@@ -752,6 +752,14 @@
       this.checkStepTrigger(this.player.tx, this.player.ty, true);
     }
 
+    getActiveNpcs(m) {
+      if (!m) return [];
+      if (this.cb && typeof this.cb.getActiveNpcs === "function") {
+        return this.cb.getActiveNpcs(m) || [];
+      }
+      return m.npcs || [];
+    }
+
     tryInteractAt(x, y) {
       const m = this.map;
       // 停泊中の帆船に乗る
@@ -768,7 +776,7 @@
         return true;
       }
       // NPCチェック
-      const npc = (m.npcs || []).find(n => n.x === x && n.y === y);
+      const npc = this.getActiveNpcs(m).find(n => n.x === x && n.y === y);
       if (npc) {
         if (window.gameAudio) window.gameAudio.sfxConfirm();
         if (npc.action === "ferry" && this.cb.onFerryOpen) {
@@ -2345,7 +2353,7 @@
         return { img: this.villagers10Img, cols: 5, rows: 2, idx: (Math.abs(n.x * 7 + n.y * 3) % 10) };
       };
 
-      (m.npcs || []).forEach(npc => {
+      this.getActiveNpcs(m).forEach(npc => {
         const x = npc.x * ts - cam.x;
         const y = npc.y * ts - cam.y;
         if (x < -ts * 2 || y < -ts * 2 || x > w + ts * 2 || y > h + ts * 2) return;

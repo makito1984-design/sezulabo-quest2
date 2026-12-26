@@ -3,39 +3,47 @@ window.SEZULABO_STORY = {
   objectives: {
     start: {
       chapter: "序章『無音のエクリプス』",
-      goal: "北西の『風車の草原』へ行き、孤軍奮闘しているこっちゃんを助け出そう！"
+      goal: "港町せづラボで準備を整え、北西の『風車の草原』で孤軍奮闘しているこっちゃんを助け出そう！"
     },
-    after_meadow: {
+    after_meadow_need_ship: {
       chapter: "第1章クリア『風の音色』復活",
-      goal: "港町せづラボの『🔨 造船所の親方』から帆船を受け取り、東の『エメラルド大樹大陸』の『クリスタルの森』でまーちゃんを探そう！"
+      goal: "🍃 風結晶を手に入れた！ 港町せづラボの『🔨 造船所の親方』に報告して、マイ帆船『メロディ号』を受け取ろう！"
+    },
+    after_ship: {
+      chapter: "第1章完了『帆船メロディ号出航！』",
+      goal: "⛵ 船（または定期船）で東の『エメラルド大樹大陸』へ渡り、第2章『クリスタルの森』でまーちゃんを探そう！"
     },
     after_forest: {
       chapter: "第2章クリア『森の音色』復活",
-      goal: "船で南西の『星潮の南西大陸』へ渡り、『星明かりの海辺』でことかっぱと合流しよう！"
+      goal: "船で南西の『星潮の南西大陸』へ渡り、第3章『星明かりの海辺』でことかっぱと合流しよう！"
     },
     after_sea: {
       chapter: "第3章クリア『海の音色』復活",
-      goal: "船で北西の『雲海と翼の北西大陸』へ渡り、『古代飛空艇ドック』にいるマッキー先生のもとへ向かおう！"
+      goal: "船で北西の『雲海と翼の北西大陸』へ渡り、第4章『古代飛空艇ドック』にいるマッキー先生のもとへ向かおう！"
     },
-    after_dock: {
-      chapter: "第4章クリア『5人集結＆飛空艇入手！』",
-      goal: "🚀 飛空艇で高い山脈を越え、『天空の聖域』に響く鐘の音を取り戻そう！"
+    after_dock_need_airship: {
+      chapter: "第4章クリア『5人集結＆エンジンコア入手！』",
+      goal: "⚙ 古代エンジンコアを『雲海峠の関所村』の『🛠 飛空艇技師長』へ届けて、伝説の飛空艇を起動させよう！"
+    },
+    after_airship: {
+      chapter: "第4章完了『大空へ！飛空艇ファルコン号発進』",
+      goal: "🚀 飛空艇で高い山脈を越え、北西の雲の上にある第5章『天空の聖域』で鐘の音を取り戻そう！"
     },
     after_sky: {
-      chapter: "第5章クリア『歌龍の涙』",
-      goal: "北東の『白銀と聖堂の北東大陸』にある『氷結と珊瑚の洞』へ進み、5人の絆を極めよう！"
+      chapter: "第5章クリア『歌龍ハルモニアの涙』",
+      goal: "北東の『白銀と聖堂の北東大陸』にある第6章『氷結と珊瑚の洞』へ進み、第5の音色を目覚めさせよう！"
     },
     after_ice_coral: {
       chapter: "第6章クリア『それぞれのメロディ』",
-      goal: "西の秘境島『せづラボ旧村』の奥『記憶の地下書庫』で、わすれんぼう大王の試練を受けよう！"
+      goal: "西の秘境島『せづラボ旧村』の奥、第7章『記憶の地下書庫』で、わすれんぼう大王から記憶の楽譜を託されよう！"
     },
     after_memory_vault: {
-      chapter: "第7章クリア『グランドシンフォニー完成』",
-      goal: "ついに最終決戦！ 北東の果て『クリスタル大聖堂』でエクリプスドラゴンに真の歌を届けよう！"
+      chapter: "第7章クリア『大聖堂の封印解除！グランドシンフォニー完成』",
+      goal: "🔓 結界が解かれた！ 北東の果て『クリスタル大聖堂』でエクリプスドラゴンに真の歌を届けよう！"
     },
     post_game: {
       chapter: "エピローグ『世界ちえの音楽祭』",
-      goal: "平和が戻った世界を自由に冒険しよう！ 離島の隠しダンジョン『忘れられた音叉島』『伝説の知恵道場』にも挑戦できるよ！"
+      goal: "平和が戻った世界を自由に冒険しよう！ 港町の音楽祭や、離島の隠しダンジョン『忘れられた音叉島』『伝説の知恵道場』にも挑戦できるよ！"
     }
   },
 
@@ -116,22 +124,21 @@ window.SEZULABO_STORY = {
 
     dock: {
       title: "第4章『雲海を越える翼』",
-      summary: "古代飛空艇ドックでマッキー先生と感動の再会を果たし、ついに5人全員が集結！ 警備ゴーレムの暗号を解き、伝説の飛空艇『メロディ・ファルコン号』が大空へ飛び立つ。",
+      summary: "古代飛空艇ドックでマッキー先生と感動の再会を果たし、ついに5人全員が集結！ 警備ゴーレムの暗号を解き、飛空艇起動の要『古代エンジンコア』を手に入れた。",
       intro: [
         { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "第4章『雲海を越える翼』――おおっ！ ゆっこ先生、こっちゃん、まーちゃん、ことかっぱ！ みんな無事で ほんとうによかった！" },
         { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "マッキー先生！！ やっと 5人全員 そろったね！！" },
-        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "よく聞いてくれ。この格納庫に眠る 古代飛空艇『メロディ・ファルコン号』は、かつて歌龍ハルモニアと 空を並走した伝説の船なんだ！" },
+        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "よく聞いてくれ。この格納庫に眠る『古代エンジンコア』があれば、雲海峠の関所村で整備中の 伝説の飛空艇『メロディ・ファルコン号』が 目覚めるんだ！" },
         { speaker: "まーちゃん", portrait: "assets/octopath_2d/octopath_machan.png", text: "その飛空艇があれば、高い山脈に囲まれた『天空の聖域』や『クリスタル大聖堂』へも 行けるんですね！" },
-        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "その通り！ ただし起動するには、ドックを守る 警備ゴーレムの『知恵の暗号テスト』を 突破する必要がある。さあ、5人全員の力で 挑もう！" }
+        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "その通り！ ただしコアを取り出すには、ドックを守る 警備ゴーレムの『知恵の暗号テスト』を 突破する必要がある。さあ、5人全員の力で 挑もう！" }
       ],
       clear: [
-        { speaker: "ナレーション", portrait: "", text: "格納庫の巨大な扉が 轟音とともに開き、黄金の翼を持つ飛空艇『メロディ・ファルコン号』が 眩しく輝き始めた――！" },
-        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "やったぞ！！ 伝説の飛空艇『メロディ・ファルコン号』が 目覚めた！ さあ、ここからは私も みんなと一緒に戦うぞ！" },
-        { speaker: "ことかっぱ", portrait: "assets/octopath_2d/octopath_kotokappa.png", text: "すっごーいっぱ！ 雲の上まで ひとっ飛びだっぱね！" },
-        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "5人が そろえば、どんなに高い山も 暗い雲も 越えられます！ ……みんな、準備はいいですか？" },
-        { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "いくよーっ！ メロディ・ファルコン号、発進だー！！" },
-        { speaker: "ナレーション", portrait: "", text: "🎉 マッキー先生（賢者・弱点無視ブレイカー）が 仲間に なった！ ＆ 🚀 飛空艇『メロディ・ファルコン号』を入手した！" },
-        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "これで高い山脈に囲まれた『天空の聖域』『クリスタル大聖堂』『伝説の知恵道場』へも 飛んで行けます！ まずは『🚀 飛空艇』で 第5章『天空の聖域』へ！" }
+        { speaker: "ナレーション", portrait: "", text: "格納庫の奥で 黄金色に脈打つ『⚙ 古代エンジンコア』が 静かに光を放ち始めた――！" },
+        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "やったぞ！！ 『古代エンジンコア』を手に入れた！ ここからは私も みんなと一緒に戦うぞ！" },
+        { speaker: "ことかっぱ", portrait: "assets/octopath_2d/octopath_kotokappa.png", text: "すっごーいっぱ！ ピカピカ光って まるで 音楽の心臓みたいだっぱ！" },
+        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "ついに 5人全員が そろいましたね！ どんなに高い山も 暗い雲も、5人なら 必ず越えられます！" },
+        { speaker: "ナレーション", portrait: "", text: "🎉 マッキー先生（賢者・弱点無視ブレイカー）が 仲間に なった！ ＆ ⚙ 重要アイテム『古代エンジンコア』を入手した！" },
+        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "さあ、すぐ南の『雲海峠の関所村』にいる『🛠 飛空艇技師長』に このコアを届けよう！ 伝説の飛空艇『メロディ・ファルコン号』が いよいよ大空へ飛び立つぞ！" }
       ]
     },
 
@@ -235,6 +242,11 @@ window.SEZULABO_STORY = {
   },
 
   townEvents: {
+    town: [
+      { speaker: "ナレーション", portrait: "", text: "静けさに包まれた『港町せづラボ』――明日の『世界ちえの音楽祭』のために飾られた旗が、風に揺れている。" },
+      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "みんなが 散り散りになってしまいましたが、街の人たちは 無事のようですね。安心しました！" },
+      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "南門の『🔨 造船所の親方』に話を聞いたり、宿屋やお店で準備を整えたら、北西の『風車の草原』へ こっちゃんを助けに行きましょう！" }
+    ],
     town_forest: [
       { speaker: "ナレーション", portrait: "", text: "木漏れ日がきらめく『木漏れ日の宿場町』に 到着した！" },
       { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "わぁっ、木のいい匂い！ 街のみんなが 森の異変で ちょっと心配そうにしてるね。" },
@@ -269,28 +281,53 @@ window.SEZULABO_STORY = {
       { speaker: "ナレーション", portrait: "", text: "懐かしい風車と畑が広がる『せづラボ旧村』に 到着した！" },
       { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "ただいまーっ！！ 2ヶ月前に ぼくたちが冒険を始めた ふるさとだ！" },
       { speaker: "まーちゃん", portrait: "assets/octopath_2d/octopath_machan.png", text: "懐かしいですね……。ゆっこ先生、ここが 私たち4人の 始まりの場所なんですよ。" },
-      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "とっても温かい村ですね。さあ、奥の『記憶の地下書庫』で 待っている大王さまに 会いに行きましょう！" }
+      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "とっても温かい村ですね。広場のわすれんぼう大王さまや村の人たちにも、ごあいさつしましょう！" }
     ]
   },
+
+  // 大聖堂の封印結界が解かれた瞬間のイベント（第5・6・7章達成）
+  sealBrokenEvent: [
+    { speaker: "ナレーション", portrait: "", text: "5つの音色と『記憶の楽譜』が ひとつの黄金の光となって空へ昇り――北東の空を覆っていた『クリスタル大聖堂』の封印結界が まばゆく砕け散った！！" },
+    { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "結界が 解かれました……！ これで いよいよ『クリスタル大聖堂』へ 入れますね！" },
+    { speaker: "わすれんぼう大王", portrait: "assets/octopath_2d/octopath_daiou.png", text: "うむ！ おぬしら5人のメロディなら、きっとハルモニアの凍った心も とかせるはずじゃ！ わしも ここから応援しておるぞ！" },
+    { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "よーし、最終決戦だ！ 飛空艇で 北東の果て『クリスタル大聖堂』へ いくぞーっ！！" }
+  ],
+
+  // クリア後に港町せづラボへ帰還した時の「世界ちえの音楽祭」祝賀＆隠しダンジョン解放イベント
+  festivalEvent: [
+    { speaker: "ナレーション", portrait: "", text: "港町せづラボの広場に、8つの街の人々、改心した魔物たち、そして空から優しい歌声を響かせる『響きの龍ハルモニア』が集まり――『世界ちえの音楽祭』が 盛大に幕を開けた！！" },
+    { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "みなさん、本当にありがとうございました！ 算数も国語も音楽も、みんなの『わかった！』が 重なって、こんなに素晴らしいハーモニーが生まれました！" },
+    { speaker: "わすれんぼう大王", portrait: "assets/octopath_2d/octopath_daiou.png", text: "わっはっは！ 最高の音楽祭じゃな！ ……おっと、そういえば 伝説の調律師たちから おぬしらへ 挑戦状が届いておったぞ！" },
+    { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "おおっ！？ 最南東の離島『忘れられた音叉島』と、古の森島『伝説の知恵道場』の扉が 開かれたそうだ！" },
+    { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "やったー！ まだまだ ぼくらの冒険は 終わらないね！ 隠しダンジョンも サブクエストも 全部クリアしちゃおう！" }
+  ],
 
   partyChats: {
     start: [
       [
         { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "まずは 北西の『風車の草原』へ 向かいましょう！ こっちゃんが きっと待っています。" },
-        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "フィールドを歩く魔物に ぶつかる前に、道の上を歩くと すいすい進めますよ。ピンチになったら 港町の宿屋で 休みましょうね！" }
+        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "道の上を歩くと すいすい進めますよ。ピンチになったら 港町の宿屋で 休みましょうね！" }
       ],
       [
         { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "私の指揮（スピード）なら ゲージがすぐ溜まります！ クイズに正解して『きずな』を どんどん貯めましょうね。" }
       ]
     ],
-    after_meadow: [
+    after_meadow_need_ship: [
       [
-        { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "港町せづラボの『🔨 造船所の親方』に 話しかけた？ 帆船『メロディ号』をもらえば、自分で海を 自由に走れるよ！" },
-        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "船に乗ったら 東の『エメラルド大樹大陸』へ！ 『クリスタルの森』で まーちゃんを 見つけ出しましょう！" }
+        { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "『風車の風結晶』を 手に入れたね！ まずは 港町せづラボの南門にいる『🔨 造船所の親方』に 届けに行こうよ！" },
+        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "親方さんに報告すれば、海を渡れるマイ帆船『メロディ号』を 託してもらえますよ！" }
       ],
       [
-        { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "ぼく、ゲージはちょっと遅いけど 攻撃力なら だれにも負けないよ！ ゆっこ先生が 回復と応援をしてくれたら 最強コンビだね！" },
-        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "ふふっ、頼もしいです！ 二人で 息を合わせて 進みましょう！" }
+        { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "ぼく、ゲージはちょっと遅いけど 攻撃力なら だれにも負けないよ！ ゆっこ先生が 回復と応援をしてくれたら 最強コンビだね！" }
+      ]
+    ],
+    after_ship: [
+      [
+        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "マイ帆船『メロディ号』が 手に入りましたね！ さあ東の『エメラルド大樹大陸』へ渡って、『クリスタルの森』で まーちゃんを 見つけ出しましょう！" },
+        { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "港町の定期船でも、自分の船でも どっちでも渡れるよ！ 寄り道してキラキラも 集めちゃおう！" }
+      ],
+      [
+        { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "海の向こうに どんな街があるんだろう？ ワクワクするね！" }
       ]
     ],
     after_forest: [
@@ -300,7 +337,7 @@ window.SEZULABO_STORY = {
       ],
       [
         { speaker: "まーちゃん", portrait: "assets/octopath_2d/octopath_machan.png", text: "守護樹の石碑に書いてあった『歌龍ハルモニア』…… なんだか 悪者とは思えないんです。" },
-        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "私も そう感じます。各地の音色を集めながら、きっと真実が 見えてきますよ。" }
+        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "私も そう感じます。各地の音色や ほこらの石碑をたどれば、きっと真実が 見えてきますよ。" }
       ]
     ],
     after_sea: [
@@ -313,10 +350,19 @@ window.SEZULABO_STORY = {
         { speaker: "ことかっぱ", portrait: "assets/octopath_2d/octopath_kotokappa.png", text: "てれるっぱ〜！ お礼に おいしいきゅうり、あとで みんなに分けるっぱ！" }
       ]
     ],
-    after_dock: [
+    after_dock_need_airship: [
       [
-        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "ついに 5人全員集結＆飛空艇入手だ！ 上の『🚀 飛空艇』ボタンを押せば、高い山脈を ひとっ飛びできるぞ！" },
-        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "次の目的地は 山脈の奥にある『天空の聖域』です！ 大空の旅を 楽しみながら向かいましょう！" }
+        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "ついに 5人全員集結＆『古代エンジンコア』を手に入れたぞ！ すぐ南の『雲海峠の関所村』にいる『🛠 飛空艇技師長』に コアを届けよう！" },
+        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "技師長さんにコアを組み込んでもらえば、伝説の飛空艇『メロディ・ファルコン号』で 大空へ飛び立てますね！" }
+      ],
+      [
+        { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "5人そろった今なら どんな強敵も へっちゃらだよ！ 早く 飛空艇に 乗ってみたいなー！" }
+      ]
+    ],
+    after_airship: [
+      [
+        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "飛空艇『メロディ・ファルコン号』発進だ！ 『🚀 飛空艇』ボタンを押せば、高い山脈を ひとっ飛びできるぞ！" },
+        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "次の目的地は 雲の上にある 第5章『天空の聖域』です！ 浮遊都市アリアにも ぜひ立ち寄ってみましょう！" }
       ],
       [
         { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "うわーっ、飛空艇から見ると 世界ってこんなに 広いんだね！ 地図の霧も どんどん晴れてくよ！" },
@@ -363,31 +409,50 @@ window.SEZULABO_STORY = {
     ]
   },
 
-  shrineEvents: [
-    [
-      { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "焚き火、あったかいね〜！ 2ヶ月前に せづラボ村から旅立った日のこと、まだ昨日のことみたいだよ！" },
-      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "その時の4人の冒険があったから、今こうして5人で もっと広い世界を 旅できているんですね。" }
+  // 4つのほこら固有の古代石碑イベント（初回訪問でハルモニアの伏線を回収）
+  shrineLoreEvents: {
+    shrine_east_bridge: [
+      { speaker: "古代石碑①『最初の合奏』", portrait: "", text: "『むかし むかし、五つの大陸が まだ若かったころ。空に棲む歌龍ハルモニアは、子どもたちが学ぶ声に合わせて 黄金の歌を奏でていた。』" },
+      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "学びの声と 歌龍のメロディが 響き合っていた時代があったのですね……！ とても大切な手がかりです。" }
     ],
-    [
+    shrine_sw_coast: [
+      { speaker: "古代石碑②『五つの音色の約束』", portrait: "", text: "『風・森・海・天空・白銀――五つの音色が重なるとき、人と龍を結ぶ大聖堂の扉が開かれる。』" },
+      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "私たちが集めている 各地の音色は、もともと大聖堂の扉を開く鍵でもあったのですね！" }
+    ],
+    shrine_nw_pass: [
+      { speaker: "古代石碑③『雲海を駆けた翼』", portrait: "", text: "『古代の技師たちは ハルモニアと空で肩を並べるため、音叉の力で飛ぶ船『メロディ・ファルコン号』を造り上げた。』" },
+      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "飛空艇は 戦うためではなく、歌龍と一緒に 空を歌いながら飛ぶための船だったのですね……！" }
+    ],
+    shrine_north_snow: [
+      { speaker: "古代石碑④『失われた最後の一頁』", portrait: "", text: "『長い時が流れ、人々が歌を忘れかけたとき、ハルモニアは涙して大聖堂に籠もった。だが最後の楽譜の一頁は、西の小さな村に そっと託されたという。』" },
+      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "西の小さな村――『せづラボ旧村』のことですね！ わすれんぼう大王さまが 守っていた楽譜と つながりました！" }
+    ]
+  },
+
+  shrineEvents: [
+    { req: ["yukko"], lines: [
+      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "ほこらの焚き火、とっても温かいですね。さあ ひと休みしたら、また一歩ずつ 進みましょう！" }
+    ]},
+    { req: ["yukko", "kocchan"], lines: [
+      { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "焚き火、あったかいね〜！ 2ヶ月前に せづラボ村から旅立った日のこと、まだ昨日のことみたいだよ！" },
+      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "その時の4人の冒険があったから、今こうして もっと広い世界を 旅できているんですね。" }
+    ]},
+    { req: ["yukko", "machan", "kotokappa"], lines: [
       { speaker: "ことかっぱ", portrait: "assets/octopath_2d/octopath_kotokappa.png", text: "かっぱ川の きゅうり祭り、またみんなで 行きたいっぱ！ ゆっこ先生にも 特製きゅうりを 食べてほしいっぱ！" },
       { speaker: "まーちゃん", portrait: "assets/octopath_2d/octopath_machan.png", text: "音楽祭が無事に終わったら、みんなで せづラボ旧村にも 遊びに行こうね。" }
-    ],
-    [
+    ]},
+    { req: ["yukko", "mackey"], lines: [
       { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "ほこらで ひと休みできたな。もし苦手な問題があっても『ふくしゅう図鑑』で 何度でも やり直せるから安心だよ。" },
       { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "まちがえた数だけ 強くなれる――それが『ちえのメロディ』の 秘密ですね！" }
-    ],
-    [
+    ]},
+    { req: ["kocchan", "machan"], lines: [
       { speaker: "まーちゃん", portrait: "assets/octopath_2d/octopath_machan.png", text: "わすれんぼう大王さま、前作のあと すごく真面目に 漢字の練習を してるんですって！" },
-      { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "えへへ、西の秘境島の『せづラボ旧村』で 会いに行ってみようよ！" }
-    ],
-    [
-      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "星空の下で こうしてみんなで話していると、新しいメロディが どんどん浮かんできますね。" },
-      { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "よし、明日も 一歩ずつ 前へ進もう。みんな、ゆっくり休むんだぞ！" }
-    ],
-    [
+      { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "えへへ、落ち着いたら 西の秘境島の『せづラボ旧村』で 会いに行ってみようよ！" }
+    ]},
+    { req: ["kocchan", "kotokappa"], lines: [
       { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "ねえ、金色に光るレア魔物って もう会った？ すごいスピードで逃げるけど、倒すと経験値が3倍なんだって！" },
       { speaker: "ことかっぱ", portrait: "assets/octopath_2d/octopath_kotokappa.png", text: "ダッシュで 追いかけっこするっぱ！ 見つけたら ラッキーだっぱね！" }
-    ]
+    ]}
   ]
 };
 

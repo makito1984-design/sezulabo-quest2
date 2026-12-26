@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>せづラボクエスト２ ～響け！ちえのメロディ～</title>
-  <link rel="stylesheet" href="css/style.css?v=20261226e">
+  <link rel="stylesheet" href="css/style.css?v=20261226g">
 </head>
 <body>
   <div id="app">
@@ -139,9 +139,9 @@
                 <small>★クリアで「ことかっぱ」加入！</small>
               </button>
               <button class="chapter-card" data-stage="dock">
-                <span class="pin-badge math">第4章・飛空艇解放</span>
+                <span class="pin-badge math">第4章・コア入手</span>
                 <b>古代飛空艇ドック（雲海と翼の北西大陸）</b>
-                <small>★クリアで「マッキー先生」加入＆飛空艇入手！</small>
+                <small>★クリアで「マッキー先生」加入＆古代エンジンコア入手！</small>
               </button>
               <button class="chapter-card" data-stage="sky">
                 <span class="pin-badge jp">第5章・国語応用</span>
@@ -235,14 +235,14 @@
           </div>
         </div>
 
-        <!-- サブクエスト帳モーダル（全8街×2本＝16本） -->
+        <!-- サブクエスト帳モーダル（全8街＋冒険者掲示板＝全26本） -->
         <div id="quest-log-modal" class="modal-backdrop hidden">
           <div class="chapter-modal panel quest-log-box">
             <div class="chapter-modal-head">
-              <h3>📋 せづラボ クエスト帳 <span id="quest-log-progress" class="quest-progress-pill">0 / 16</span></h3>
+              <h3>📋 せづラボ クエスト帳 <span id="quest-log-progress" class="quest-progress-pill">0 / 26</span></h3>
               <button id="btn-close-quest-log" class="btn-small">✕ とじる</button>
             </div>
-            <p class="chapter-modal-sub">8つの街の人々に話しかけてサブクエストを受注・達成しよう！</p>
+            <p class="chapter-modal-sub">8つの街の人々や冒険者掲示板から、全26本のサブクエストを受注・達成しよう！</p>
             <div id="quest-log-list" class="quest-log-list"></div>
           </div>
         </div>
@@ -691,6 +691,10 @@
               <input type="checkbox" id="tc-hiragana-mode">
               <span>低学年向けひらがな優先UI</span>
             </label>
+            <label class="toggle-row" style="align-self:end;">
+              <input type="checkbox" id="tc-unlock-all">
+              <span>🔓 全章フリー解放（確認・授業用）</span>
+            </label>
           </div>
           <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <button id="btn-save-teacher-cfg" class="btn-primary-gold" style="padding:8px 16px;font-size:0.9rem;">設定を保存</button>
@@ -767,13 +771,13 @@
     </div>
   </div>
 
-  <script src="js/audio.js?v=20261226e"></script>
-  <script src="js/data_loader.js?v=20261226e"></script>
-  <script src="js/question_engine.js?v=20261226e"></script>
-  <script src="data/maps_data.js?v=20261226e"></script>
-  <script src="data/story_and_quests.js?v=20261226e"></script>
-  <script src="js/map_engine.js?v=20261226e"></script>
-  <script src="js/game.js?v=20261226e"></script>
-  <script src="js/school_features.js?v=20261226e"></script>
+  <script src="js/audio.js?v=20261226f"></script>
+  <script src="js/data_loader.js?v=20261226f"></script>
+  <script src="js/question_engine.js?v=20261226f"></script>
+  <script src="data/maps_data.js?v=20261226f"></script>
+  <script src="data/story_and_quests.js?v=20261226f"></script>
+  <script src="js/map_engine.js?v=20261226f"></script>
+  <script src="js/game.js?v=20261226f"></script>
+  <script src="js/school_features.js?v=20261226f"></script>
 </body>
 </html>

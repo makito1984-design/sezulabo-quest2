@@ -373,16 +373,26 @@
       hasShip: false,
       hasAirship: false,
       flags: {
+        visitedPortIntro: false,
         talkedShipwright: false,
         windRestored: false,
         shipObtained: false,
+        forestRestored: false,
+        seaRestored: false,
         talkedAirshipEng: false,
         dockCoreObtained: false,
         airshipObtained: false,
+        skyRestored: false,
+        silverRestored: false,
+        scoreObtained: false,
         citadelSealBroken: false,
+        epilogueCleared: false,
+        festivalCelebrated: false,
+        seenShrines: [],
       },
       openedChests: [],
       visitedTowns: ["town"],
+      seenTownEvents: [],
       collectedSparkles: [],
       foundWonders: [],
       exploredFog: [],
@@ -555,27 +565,234 @@
       }
     });
     if (!s.flags || typeof s.flags !== "object") s.flags = {};
+    if (!Array.isArray(s.flags.seenShrines)) s.flags.seenShrines = [];
+    if (!Array.isArray(s.seenTownEvents)) s.seenTownEvents = [];
     if (cleared.includes("meadow")) s.flags.windRestored = true;
     if (s.hasShip) s.flags.shipObtained = true;
+    if (cleared.includes("forest")) s.flags.forestRestored = true;
+    if (cleared.includes("sea")) s.flags.seaRestored = true;
     if (cleared.includes("dock")) s.flags.dockCoreObtained = true;
     if (s.hasAirship) s.flags.airshipObtained = true;
-    if (cleared.includes("ice_coral") && cleared.includes("memory_vault")) {
+    if (cleared.includes("sky")) s.flags.skyRestored = true;
+    if (cleared.includes("ice_coral")) s.flags.silverRestored = true;
+    if (cleared.includes("memory_vault")) s.flags.scoreObtained = true;
+    if (cleared.includes("sky") && cleared.includes("ice_coral") && cleared.includes("memory_vault")) {
       s.flags.citadelSealBroken = true;
     }
+    if (cleared.includes("citadel")) s.flags.epilogueCleared = true;
     return s;
   }
 
   function getNextEventGuide() {
     const fl = save.flags || {};
-    if (!fl.windRestored) return "📌 第1章『風車の草原』を攻略しよう";
-    if (!save.hasShip) return "⛵ 港町せづラボの『造船所の親方』に報告しよう！";
-    if (!save.cleared.includes("forest")) return "📌 船や定期船で第2章『クリスタルの森』へ！";
-    if (!save.cleared.includes("sea")) return "📌 第3章『星明かりの海辺』を目指そう！";
-    if (!fl.dockCoreObtained) return "📌 第4章『古代飛空艇ドック』でエンジンコアを入手！";
+    const c = save.cleared || [];
+    if (!fl.windRestored && !c.includes("meadow")) return "📌 第1章『風車の草原』でこっちゃんを助けよう";
+    if (!save.hasShip) return "⛵ 港町せづラボの『造船所の親方』に風結晶を届けよう！";
+    if (!c.includes("forest")) return "📌 船で東大陸へ！第2章『クリスタルの森』でまーちゃんを探そう";
+    if (!c.includes("sea")) return "📌 南西大陸へ！第3章『星明かりの海辺』でことかっぱと合流";
+    if (!fl.dockCoreObtained && !c.includes("dock")) return "📌 北西大陸へ！第4章『古代飛空艇ドック』でマッキー先生＆コア入手";
     if (!save.hasAirship) return "🚀 雲海峠の関所村の『飛空艇技師長』にコアを届けよう！";
-    if (!fl.citadelSealBroken) return "📌 第6章『氷結と珊瑚の洞』＆第7章『記憶の地下書庫』で結界解除！";
-    if (!save.cleared.includes("citadel")) return "👑 最終章『クリスタル大聖堂』へ挑もう！";
-    return "🌟 世界を救った！ 隠しダンジョン＆サブクエ制覇を目指そう！";
+    if (!c.includes("sky")) return "📌 飛空艇で雲の上へ！第5章『天空の聖域』で鐘の音を取り戻そう";
+    if (!c.includes("ice_coral")) return "📌 北東大陸へ！第6章『氷結と珊瑚の洞』で白銀の音色を目覚めさせよう";
+    if (!c.includes("memory_vault")) return "📌 西の秘境島『せづラボ旧村』の第7章『記憶の地下書庫』で楽譜を託されよう";
+    if (!c.includes("citadel")) return "👑 封印解除！最終章『クリスタル大聖堂』でハルモニアに歌を届けよう！";
+    if (!fl.festivalCelebrated) return "🎉 港町せづラボへ戻って『世界ちえの音楽祭』を祝おう！";
+    return "🌟 世界を救った！ 隠しダンジョン2種＆全26サブクエ制覇を目指そう！";
+  }
+
+  /** 章・ダンジョンの解放判定（先生設定の全章解放ONなら常に許可） */
+  function checkStageAccess(stageId) {
+    if (save.teacherConfig && save.teacherConfig.unlockAllChapters) {
+      return { ok: true };
+    }
+    const c = save.cleared || [];
+    const fl = save.flags || {};
+    if (STAGES[stageId] && STAGES[stageId].isSubDungeon) return { ok: true };
+    if (stageId === "meadow") return { ok: true };
+    if (stageId === "forest") {
+      return (c.includes("meadow") || fl.windRestored)
+        ? { ok: true }
+        : { ok: false, reason: "第1章『風車の草原』をクリアすると解放されます！" };
+    }
+    if (stageId === "sea") {
+      return c.includes("forest")
+        ? { ok: true }
+        : { ok: false, reason: "第2章『クリスタルの森』をクリアすると解放されます！" };
+    }
+    if (stageId === "dock") {
+      return c.includes("sea")
+        ? { ok: true }
+        : { ok: false, reason: "第3章『星明かりの海辺』をクリアすると解放されます！" };
+    }
+    if (stageId === "sky") {
+      return (save.hasAirship || fl.airshipObtained)
+        ? { ok: true }
+        : { ok: false, reason: "第4章クリア後、雲海峠の関所村の『🛠 飛空艇技師長』から飛空艇をもらうと解放されます！" };
+    }
+    if (stageId === "ice_coral") {
+      return c.includes("sky")
+        ? { ok: true }
+        : { ok: false, reason: "第5章『天空の聖域』をクリアすると解放されます！" };
+    }
+    if (stageId === "memory_vault") {
+      return c.includes("ice_coral")
+        ? { ok: true }
+        : { ok: false, reason: "第6章『氷結と珊瑚の洞』をクリアすると解放されます！" };
+    }
+    if (stageId === "citadel") {
+      const need = [];
+      if (!c.includes("sky")) need.push("第5章『天空の聖域』");
+      if (!c.includes("ice_coral")) need.push("第6章『氷結と珊瑚の洞』");
+      if (!c.includes("memory_vault")) need.push("第7章『記憶の地下書庫』");
+      return (need.length === 0 || fl.citadelSealBroken)
+        ? { ok: true }
+        : { ok: false, reason: `強い光の結界が扉を閉ざしている！ ${need.join("・")} をクリアして結界を解こう！` };
+    }
+    if (stageId === "hidden_fork") {
+      return (save.hasAirship || c.includes("citadel"))
+        ? { ok: true }
+        : { ok: false, reason: "飛空艇『メロディ・ファルコン号』を入手すると挑戦できます！（最終章クリア後推奨）" };
+    }
+    if (stageId === "hidden_dojo") {
+      return c.includes("citadel")
+        ? { ok: true }
+        : { ok: false, reason: "最終章『クリスタル大聖堂』をクリアすると挑戦状が届き、解放されます！" };
+    }
+    return { ok: true };
+  }
+
+  /** ストーリー整合性を保つための動的NPCフィルタ＆代理スタッフ変換 */
+  function getActiveNpcsForMap(m) {
+    const raw = (m && m.npcs) || [];
+    const mid = m ? m.id : "";
+    const out = [];
+    for (const npc of raw) {
+      // 港町せづラボ広場：散り散りになった仲間4人は加入後に帰還登場
+      if (mid === "town") {
+        if (npc.id === "npc_kocchan" && !isRecruited("kocchan")) continue;
+        if (npc.id === "npc_machan" && !isRecruited("machan")) continue;
+        if (npc.id === "npc_kotokappa" && !isRecruited("kotokappa")) continue;
+        if (npc.id === "npc_mackey" && !isRecruited("mackey")) continue;
+      }
+      // 屋内4施設：客席にいる仲間＆大王は解放後に登場、受付は未加入時は代理スタッフが担当
+      if (mid === "interior_inn") {
+        if (npc.id === "npc_inn_kappa" && !isRecruited("kotokappa")) continue;
+        if (npc.id === "npc_inn_host" && !isRecruited("machan")) {
+          out.push({
+            ...npc,
+            name: "宿屋の女将さん",
+            villagerIdx: 7,
+            portrait: "villager:7",
+            lines: ["いらっしゃいませ！ まーちゃんが旅から戻るまで、わたくしが宿屋を守っていますよ。旅の疲れを癒やしていってくださいね！"],
+          });
+          continue;
+        }
+      }
+      if (mid === "interior_school") {
+        if (npc.id === "npc_school_kocchan" && !isRecruited("kocchan")) continue;
+        if (npc.id === "npc_school_mackey" && !isRecruited("mackey")) {
+          out.push({
+            ...npc,
+            name: "学び舎の助手さん",
+            villagerIdx: 3,
+            portrait: "villager:3",
+            lines: ["マッキー先生は北西大陸へ調査に向かわれました！ 先生の留守中も、ここでいつでも 1年〜6年の学年設定を切り替えられますよ。"],
+          });
+          continue;
+        }
+      }
+      if (mid === "interior_library") {
+        if (npc.id === "npc_lib_daioh" && !(save.cleared || []).includes("memory_vault")) continue;
+        if (npc.id === "npc_lib_machan" && !isRecruited("machan")) {
+          out.push({
+            ...npc,
+            name: "図書館の司書さん",
+            villagerIdx: 1,
+            portrait: "villager:1",
+            lines: ["まーちゃんが戻ってくるまで図書室をお預かりしています！ まちがえた問題の『ふくしゅう図鑑』やリベンジバトルはこちらからどうぞ。"],
+          });
+          continue;
+        }
+      }
+      if (mid === "interior_guild") {
+        if (npc.id === "npc_guild_kocchan" && !isRecruited("kocchan")) continue;
+        if (npc.id === "npc_guild_kappa" && !isRecruited("kotokappa")) {
+          out.push({
+            ...npc,
+            name: "ギルドの受付員さん",
+            villagerIdx: 9,
+            portrait: "villager:9",
+            lines: ["ことかっぱさんは南西の海辺を守りに出発しました！ 仲間たちのプロフィールや成長記録はこちらから確認できますよ。"],
+          });
+          continue;
+        }
+      }
+      // せづラボ旧村のわすれんぼう大王：進行度に応じてポートレートと前置きを自然に同期
+      if (mid === "town_old_village" && npc.id === "npc_tov_king") {
+        out.push({
+          ...npc,
+          portrait: "assets/octopath_2d/octopath_daiou.png",
+        });
+        continue;
+      }
+      out.push(npc);
+    }
+
+    // クリア後の港町せづラボ広場には、わすれんぼう大王が音楽祭ゲストとしてお祝いに登場！
+    if (mid === "town" && (save.cleared || []).includes("citadel")) {
+      out.push({
+        id: "npc_town_festival_daiou",
+        name: "わすれんぼう大王",
+        x: 18,
+        y: 13,
+        portrait: "assets/octopath_2d/octopath_daiou.png",
+        lines: [
+          "わっはっは！ 世界ちえの音楽祭、最高に盛り上がっておるのう！ ハルモニアの歌声も空いっぱいに響いておるぞ！",
+          "もっと腕を磨きたくなったら、離島の『忘れられた音叉島』と古の森島『伝説の知恵道場』にも ぜひ挑んでみるのじゃ！"
+        ],
+      });
+    }
+    return out;
+  }
+
+  /** 未加入キャラが到着イベント等で喋らないよう安全フィルタリング */
+  function filterScriptByParty(lines) {
+    const speakerToHeroId = {
+      "こっちゃん": "kocchan",
+      "まーちゃん": "machan",
+      "ことかっぱ": "kotokappa",
+      "マッキー先生": "mackey",
+    };
+    const filtered = (lines || []).filter(ln => {
+      const hid = speakerToHeroId[ln.speaker];
+      return !hid || isRecruited(hid);
+    });
+    return filtered.length > 0 ? filtered : (lines || []).slice(0, 1);
+  }
+
+  /** フィールド・章選択ドロワー共通のステージ突入フロー */
+  function enterStageFlow(stageId) {
+    const access = checkStageAccess(stageId);
+    if (!access.ok) {
+      if (mapEngine) {
+        mapEngine.openDialog({
+          speaker: stageId === "citadel" ? "🔮 大聖堂の封印結界" : "🔒 まだ進めないようだ",
+          lines: [access.reason],
+        });
+      } else {
+        showMapToast(`🔒 ${access.reason}`);
+      }
+      return;
+    }
+    if (mapEngine) {
+      lastMapState = { id: mapEngine.currentMapId, x: mapEngine.player.tx, y: mapEngine.player.ty, dir: mapEngine.player.dir };
+    }
+    const chStory = window.SEZULABO_STORY && window.SEZULABO_STORY.chapters && window.SEZULABO_STORY.chapters[stageId];
+    if (chStory && chStory.intro && !save.cleared.includes(stageId) && mapEngine) {
+      mapEngine.openScript(chStory.intro, () => startBattle(stageId, false));
+    } else {
+      startBattle(stageId, false);
+    }
   }
 
   const FERRY_PORTS = [
@@ -878,10 +1095,14 @@
     persist();
     window.gameAudio.sfxFanfare();
     updateVehicleButtons();
+    refreshWorldPins();
     mapEngine.openScript([
-      { speaker: "🛠 飛空艇技師長", portrait: "", text: "みごと 第4章『古代飛空艇ドック』を突破したな！ 整備もバッチリ完了したぞ！" },
-      { speaker: "ナレーション", portrait: "", text: "🎉 飛空艇『🚀 メロディ・ファルコン号』が 大空へ発進可能になった！！" },
-      { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "さあ、画面上の『🚀 飛空艇』ボタンで 山脈を越えて、未知の聖域へ飛び立とう！" }
+      { speaker: "🛠 飛空艇技師長", portrait: "villager:5", text: "おおおおっ！！ 本物の『⚙ 古代エンジンコア』じゃないか！ よくぞ第4章『古代飛空艇ドック』を突破したな！" },
+      { speaker: "🛠 飛空艇技師長", portrait: "villager:5", text: "よし、今すぐ組み込むぞ――ガシャン！ キュイーン……！ 完璧だ！ 黄金の翼が 目覚めたぞ！" },
+      { speaker: "ナレーション", portrait: "", text: "🎉 伝説の飛空艇『🚀 メロディ・ファルコン号』が大空へ発進可能になった！！" },
+      { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "やったぞ！ フィールドで『🚀 飛空艇』ボタンを押せば、高い山脈を越えて どこへでも飛べるようになった！" },
+      { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "うわーっ、大空の冒険だー！ まずは雲の上にある 第5章『天空の聖域』へ 飛んで行こう！" },
+      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "技師長さん、本当にありがとうございます！ 5人の想いを乗せて、いざ大空へ出発しましょう！" }
     ]);
   }
 
@@ -996,14 +1217,17 @@
 
   function getStoryProgressKey() {
     const c = save.cleared || [];
+    const fl = save.flags || {};
     if (c.includes("citadel")) return "post_game";
-    if (c.includes("memory_vault")) return "after_memory_vault";
+    if (c.includes("memory_vault") && c.includes("sky") && c.includes("ice_coral")) return "after_memory_vault";
     if (c.includes("ice_coral")) return "after_ice_coral";
     if (c.includes("sky")) return "after_sky";
-    if (c.includes("dock")) return "after_dock";
+    if (save.hasAirship || fl.airshipObtained) return "after_airship";
+    if (c.includes("dock") || fl.dockCoreObtained) return "after_dock_need_airship";
     if (c.includes("sea")) return "after_sea";
     if (c.includes("forest")) return "after_forest";
-    if (c.includes("meadow")) return "after_meadow";
+    if (save.hasShip || fl.shipObtained) return "after_ship";
+    if (c.includes("meadow") || fl.windRestored) return "after_meadow_need_ship";
     return "start";
   }
 
@@ -1348,6 +1572,7 @@
         document.querySelectorAll(".town-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tabName}`));
       },
       getQuestStatus: (qid) => getQuestStatus(qid),
+      getActiveNpcs: (m) => getActiveNpcsForMap(m),
       onQuestNpcTalk: (npc) => handleQuestNpc(npc),
       onFerryOpen: (portId) => openFerryModal(portId),
       onShipEvent: () => triggerShipEvent(),
@@ -1376,13 +1601,26 @@
           save.mp[i] = Math.min(mmp, save.mp[i] + Math.round(mmp * 0.6));
         });
         save.bond = Math.min(100, save.bond + 10);
+        if (!save.flags) save.flags = {};
+        if (!Array.isArray(save.flags.seenShrines)) save.flags.seenShrines = [];
+
+        const story = window.SEZULABO_STORY || {};
+        const loreMap = story.shrineLoreEvents || {};
+        let extraLines = [];
+        if (lm && lm.id && loreMap[lm.id] && !save.flags.seenShrines.includes(lm.id)) {
+          save.flags.seenShrines.push(lm.id);
+          extraLines = loreMap[lm.id];
+        } else {
+          const allEvs = story.shrineEvents || [];
+          const validEvs = allEvs.filter(ev => Array.isArray(ev.req) ? ev.req.every(id => isRecruited(id)) : true);
+          const picked = validEvs.length ? validEvs[Math.floor(Math.random() * validEvs.length)] : null;
+          extraLines = picked ? (picked.lines || picked) : [{ speaker: lm.label, portrait: "", text: "すこし たいりょくが もどった！" }];
+        }
         persist();
         updateHudPills();
-        const evs = (window.SEZULABO_STORY && window.SEZULABO_STORY.shrineEvents) || [];
-        const picked = evs.length ? evs[Math.floor(Math.random() * evs.length)] : [{ speaker: lm.label, text: "すこし たいりょくが もどった！" }];
         mapEngine.openScript([
           { speaker: lm.label, portrait: "", text: "焚き火で ひとやすみした！ パーティ全員の HP・MP が 60%かいふく＆きずな+10%！（全回復は 町の宿屋へ）" },
-          ...picked
+          ...extraLines
         ]);
       },
       onSymbolEncounter: (monster) => {
@@ -1392,31 +1630,7 @@
         startBattle(null, false, null, monster);
       },
       onEnterStage: (stageId) => {
-        if (!save.flags) save.flags = {};
-        if (stageId === "citadel" && !save.flags.citadelSealBroken && !(save.cleared.includes("ice_coral") && save.cleared.includes("memory_vault"))) {
-          if (mapEngine) {
-            const need = [];
-            if (!save.cleared.includes("ice_coral")) need.push("第6章『氷結と珊瑚の洞』");
-            if (!save.cleared.includes("memory_vault")) need.push("第7章『記憶の地下書庫』");
-            mapEngine.openDialog({
-              speaker: "🔮 大聖堂の封印結界",
-              lines: [
-                "強い光の結界が クリスタル大聖堂の扉を閉ざしている……！",
-                `結界を解くには ${need.join(" と ")} をクリアする必要がある！`
-              ]
-            });
-          }
-          return;
-        }
-        if (mapEngine) {
-          lastMapState = { id: mapEngine.currentMapId, x: mapEngine.player.tx, y: mapEngine.player.ty, dir: mapEngine.player.dir };
-        }
-        const chStory = window.SEZULABO_STORY && window.SEZULABO_STORY.chapters && window.SEZULABO_STORY.chapters[stageId];
-        if (chStory && chStory.intro && !save.cleared.includes(stageId)) {
-          mapEngine.openScript(chStory.intro, () => startBattle(stageId, false));
-        } else {
-          startBattle(stageId, false);
-        }
+        enterStageFlow(stageId);
       },
       onMapChange: (m) => {
         lastMapState = { id: m.id, x: mapEngine.player.tx, y: mapEngine.player.ty, dir: mapEngine.player.dir };
@@ -1432,15 +1646,31 @@
             persist();
             showMapToast(`🎵 メロディワープ登録！ いつでも『${m.name}』へ 移動できます！`);
           }
-          const tEv = window.SEZULABO_STORY && window.SEZULABO_STORY.townEvents && window.SEZULABO_STORY.townEvents[m.id];
-          if (tEv && tEv.length) {
-            if (!Array.isArray(save.seenTownEvents)) save.seenTownEvents = [];
-            if (!save.seenTownEvents.includes(m.id)) {
-              save.seenTownEvents.push(m.id);
-              persist();
+          if (!save.flags) save.flags = {};
+          // クリア後の港町帰還：「世界ちえの音楽祭」祝賀＆隠しダンジョン解放イベント
+          if (m.id === "town" && (save.cleared || []).includes("citadel") && !save.flags.festivalCelebrated) {
+            save.flags.festivalCelebrated = true;
+            persist();
+            refreshWorldPins();
+            const fest = window.SEZULABO_STORY && window.SEZULABO_STORY.festivalEvent;
+            if (fest && fest.length) {
               setTimeout(() => {
-                if (mapEngine && mapEngine.currentMapId === m.id) mapEngine.openScript(tEv);
-              }, 260);
+                if (mapEngine && mapEngine.currentMapId === "town") mapEngine.openScript(fest);
+              }, 300);
+            }
+          } else {
+            const tEv = window.SEZULABO_STORY && window.SEZULABO_STORY.townEvents && window.SEZULABO_STORY.townEvents[m.id];
+            if (tEv && tEv.length) {
+              if (!Array.isArray(save.seenTownEvents)) save.seenTownEvents = [];
+              if (!save.seenTownEvents.includes(m.id)) {
+                save.seenTownEvents.push(m.id);
+                if (m.id === "town") save.flags.visitedPortIntro = true;
+                persist();
+                const safeLines = filterScriptByParty(tEv);
+                setTimeout(() => {
+                  if (mapEngine && mapEngine.currentMapId === m.id) mapEngine.openScript(safeLines);
+                }, 260);
+              }
             }
           }
         }
@@ -1584,9 +1814,12 @@
     let doneSub = 0;
     mainStageIds.forEach(sid => {
       const isCleared = save.cleared.includes(sid);
+      const access = checkStageAccess(sid);
       if (isCleared) doneMain++;
       document.querySelectorAll(`.chapter-card[data-stage="${sid}"]`).forEach(btn => {
         btn.classList.toggle("cleared", isCleared);
+        btn.classList.toggle("locked", !access.ok);
+        btn.title = access.ok ? "" : access.reason;
       });
     });
     subStageIds.forEach(sid => {
@@ -3446,14 +3679,20 @@
         save.flags.windRestored = true;
         unlockedWindCrystalNow = true;
       }
+      if (finishedStageId === "forest") save.flags.forestRestored = true;
+      if (finishedStageId === "sea") save.flags.seaRestored = true;
       if (finishedStageId === "dock" && !save.flags.dockCoreObtained) {
         save.flags.dockCoreObtained = true;
         unlockedAirshipNow = true;
       }
-      if (save.cleared.includes("ice_coral") && save.cleared.includes("memory_vault") && !save.flags.citadelSealBroken) {
+      if (finishedStageId === "sky") save.flags.skyRestored = true;
+      if (finishedStageId === "ice_coral") save.flags.silverRestored = true;
+      if (finishedStageId === "memory_vault") save.flags.scoreObtained = true;
+      if (save.cleared.includes("sky") && save.cleared.includes("ice_coral") && save.cleared.includes("memory_vault") && !save.flags.citadelSealBroken) {
         save.flags.citadelSealBroken = true;
         unlockedSealNow = true;
       }
+      if (finishedStageId === "citadel") save.flags.epilogueCleared = true;
       // 段階的仲間加入チェック
       PARTY_DEF.forEach((p, idx) => {
         if (p.joinStage === finishedStageId && !isRecruited(p.id)) {
@@ -3478,7 +3717,12 @@
       }
       const chStory = window.SEZULABO_STORY && window.SEZULABO_STORY.chapters && window.SEZULABO_STORY.chapters[finishedStageId];
       if (chStory && chStory.clear && (firstClear || finishedStageId === "citadel")) {
-        pendingClearStory = chStory.clear;
+        pendingClearStory = [...chStory.clear];
+        if (unlockedSealNow && window.SEZULABO_STORY && window.SEZULABO_STORY.sealBrokenEvent) {
+          pendingClearStory.push(...window.SEZULABO_STORY.sealBrokenEvent);
+        }
+      } else if (unlockedSealNow && window.SEZULABO_STORY && window.SEZULABO_STORY.sealBrokenEvent) {
+        pendingClearStory = [...window.SEZULABO_STORY.sealBrokenEvent];
       }
     }
     checkTitles(false);
@@ -3516,7 +3760,7 @@
 
     const celebTitle = wasRare
       ? "✨ 金色レア魔物を 討伐！！"
-      : (finishedStageId === "citadel" ? "👑 魔王を うちたおした！！" : "🎉 バトルに しょうり！");
+      : (finishedStageId === "citadel" ? "🌟 響きの龍ハルモニアが 笑顔を取り戻した！！" : "🎉 バトルに しょうり！");
 
     battleEndTimer = setTimeout(() => {
       battleEndTimer = null;
@@ -3534,8 +3778,22 @@
         onClose: () => {
           battle = null;
           if (finishedStageId === "citadel") {
-            $("ending-summary").textContent = `Lv.${save.level}（${save.grade}年生モード）で クリアしました！ おめでとう！`;
-            showScreen("ending");
+            $("ending-summary").textContent = `Lv.${save.level}（${save.grade}年生モード）で 響きの龍ハルモニアと仲直りし、世界を救いました！ おめでとう！`;
+            const finalScript = pendingClearStory;
+            pendingClearStory = null;
+            if (finalScript && finalScript.length) {
+              // まず感動フィナーレ会話劇を再生し、完了直後にエンディング画面へ遷移！
+              showScreen("world");
+              setTimeout(() => {
+                if (mapEngine) {
+                  mapEngine.openScript(finalScript, () => showScreen("ending"));
+                } else {
+                  showScreen("ending");
+                }
+              }, 160);
+            } else {
+              showScreen("ending");
+            }
           } else {
             if (mapEngine) mapEngine.setEncounterGrace(wasSymbol ? 3.2 : 2.2);
             showScreen("world");
@@ -3637,7 +3895,7 @@
       card.addEventListener("click", () => {
         window.gameAudio.sfxConfirm();
         $("chapter-drawer").classList.add("hidden");
-        if (card.dataset.stage) startBattle(card.dataset.stage, false);
+        if (card.dataset.stage) enterStageFlow(card.dataset.stage);
       });
     });
 
@@ -3964,6 +4222,8 @@
     $("quest-log-list").innerHTML = list.map(q => {
       const st = getQuestStatus(q.id);
       const label = st === "done" ? "✓ クリア済" : (st === "ready" ? "★ 報告OK!" : (st === "active" ? "進行中" : "未受注"));
+      const canBoardAccept = q.type === "dungeon" && st === "new";
+      const canBoardClaim = q.type === "dungeon" && st === "ready";
       return `
         <div class="quest-card ${st === "done" ? "completed" : (st === "ready" ? "ready" : "")}">
           <div class="quest-card-top">
@@ -3972,10 +4232,34 @@
           </div>
           <div class="quest-card-title">${q.title}</div>
           <div class="quest-card-desc">${q.summary}</div>
-          <div class="quest-card-reward">🎁 報酬：${q.rewardLabel}</div>
+          <div class="quest-card-footer">
+            <div class="quest-card-reward">🎁 報酬：${q.rewardLabel}</div>
+            ${canBoardAccept ? `<button class="btn-small quest-board-accept" data-accept-qid="${q.id}">📋 掲示板で受注</button>` : ""}
+            ${canBoardClaim ? `<button class="btn-small quest-board-claim" data-claim-qid="${q.id}" style="border-color:#4ade80;color:#bbf7d0;">🎁 報酬を受け取る</button>` : ""}
+          </div>
         </div>
       `;
     }).join("");
+    $("quest-log-list").querySelectorAll("[data-accept-qid]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const q = getQuestById(btn.dataset.acceptQid);
+        if (!q) return;
+        acceptQuest(q.id);
+        window.gameAudio.sfxConfirm();
+        showMapToast(`📋 クエスト『${q.title}』を受注した！`);
+        renderQuestLog();
+      });
+    });
+    $("quest-log-list").querySelectorAll("[data-claim-qid]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const q = getQuestById(btn.dataset.claimQid);
+        if (!q) return;
+        completeQuest(q, false);
+        window.gameAudio.sfxFanfare();
+        showMapToast(`🎉 『${q.title}』達成！ ${q.rewardLabel}`);
+        renderQuestLog();
+      });
+    });
   }
 
   function bindQuestEvents() {
@@ -5022,6 +5306,7 @@
     getSave: () => save,
     persist,
     setGrade,
+    refreshWorldPins,
     applyJumonData(data) {
       save.grade = data.grade;
       save.level = Math.max(1, data.level);

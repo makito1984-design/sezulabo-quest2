@@ -34,6 +34,7 @@
     if (!tc.subjectMode) tc.subjectMode = "mix";
     if (typeof tc.tierMode !== "number") tc.tierMode = 0;
     if (!tc.battleDiff) tc.battleDiff = "normal";
+    if (typeof tc.unlockAllChapters !== "boolean") tc.unlockAllChapters = false;
     if (!Array.isArray(tc.customQuestions)) tc.customQuestions = [];
     if (typeof save.playerName !== "string") save.playerName = "";
     if (typeof save.hiraganaMode !== "boolean") save.hiraganaMode = save.grade <= 2;
@@ -328,6 +329,7 @@
     if ($("tc-tier-mode")) $("tc-tier-mode").value = String(tc.tierMode);
     if ($("tc-battle-diff")) $("tc-battle-diff").value = tc.battleDiff;
     if ($("tc-hiragana-mode")) $("tc-hiragana-mode").checked = !!save.hiraganaMode;
+    if ($("tc-unlock-all")) $("tc-unlock-all").checked = !!tc.unlockAllChapters;
     if ($("tc-passcode-new")) $("tc-passcode-new").value = tc.passcode;
     if ($("tc-letter-output")) $("tc-letter-output").textContent = encodeLetterCode(save);
 
@@ -533,8 +535,10 @@
       const newPass = ($("tc-passcode-new")?.value || "").trim();
       if (/^\d{4,8}$/.test(newPass)) tc.passcode = newPass;
       save.hiraganaMode = !!$("tc-hiragana-mode")?.checked;
+      tc.unlockAllChapters = !!$("tc-unlock-all")?.checked;
       b.setGrade(newGrade);
       b.persist();
+      b.refreshWorldPins?.();
       applyHiraganaMode(save.hiraganaMode);
       if ($("tc-letter-output")) $("tc-letter-output").textContent = encodeLetterCode(save);
       if ($("tc-save-feedback")) {
