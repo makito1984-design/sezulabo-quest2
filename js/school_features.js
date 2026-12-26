@@ -83,17 +83,19 @@
     const airBtn = $("btn-airship-toggle");
     const mainBar = $("world-primary-actions");
     const tray = $("world-more-tray");
+    const hasShip = !!(save.hasShip && save.flags && save.flags.shipObtained);
+    const hasAirship = !!(save.hasAirship && save.flags && save.flags.airshipObtained);
     if (shipBtn && mainBar && tray) {
-      if (save.hasShip && shipBtn.parentElement !== mainBar) {
+      if (hasShip && shipBtn.parentElement !== mainBar) {
         mainBar.insertBefore(shipBtn, $("btn-world-more"));
-      } else if (!save.hasShip && shipBtn.parentElement !== tray) {
+      } else if (!hasShip && shipBtn.parentElement !== tray) {
         tray.prepend(shipBtn);
       }
     }
     if (airBtn && mainBar && tray) {
-      if (save.hasAirship && airBtn.parentElement !== mainBar) {
+      if (hasAirship && airBtn.parentElement !== mainBar) {
         mainBar.insertBefore(airBtn, $("btn-world-more"));
-      } else if (!save.hasAirship && airBtn.parentElement !== tray) {
+      } else if (!hasAirship && airBtn.parentElement !== tray) {
         tray.prepend(airBtn);
       }
     }

@@ -7,7 +7,7 @@ window.SEZULABO_STORY = {
     },
     after_meadow_need_ship: {
       chapter: "第1章クリア『風の音色』復活",
-      goal: "🍃 風結晶を手に入れた！ 港町せづラボの『🔨 造船所の親方』に報告して、マイ帆船『メロディ号』を受け取ろう！"
+      goal: "🍃 風車の風結晶を手に入れた！ 港町せづラボの『🔨 造船所の親方』に届けて航海士テストに合格し、マイ帆船『メロディ号』を入手しよう！"
     },
     after_ship: {
       chapter: "第1章完了『帆船メロディ号出航！』",
@@ -23,7 +23,7 @@ window.SEZULABO_STORY = {
     },
     after_dock_need_airship: {
       chapter: "第4章クリア『5人集結＆エンジンコア入手！』",
-      goal: "⚙ 古代エンジンコアを『雲海峠の関所村』の『🛠 飛空艇技師長』へ届けて、伝説の飛空艇を起動させよう！"
+      goal: "⚙ 古代エンジンコアを『雲海峠の関所村』の『🛠 飛空艇技師長』へ届け、起動テスト＆試運転バトルを突破して飛空艇を入手しよう！"
     },
     after_airship: {
       chapter: "第4章完了『大空へ！飛空艇ファルコン号発進』",
@@ -77,7 +77,7 @@ window.SEZULABO_STORY = {
         { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "見てください、風の向こうから 第1の音色『風のメロディ』が 響いています！ こっちゃん、一緒に行ってくれますか？" },
         { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "もちろん！ 計算のパワーなら まかせてよ！ ……そうだ、まーちゃんは 東の大きな森へ 様子を見に行ったって言ってたよ！" },
         { speaker: "ナレーション", portrait: "", text: "🎉 こっちゃん（重撃剣士・算数アタッカー）が 仲間に なった！" },
-        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "港町せづラボの『🔨 造船所の親方』に報告すれば、海を渡れるマイ帆船『メロディ号』を受け取れますよ！（港の『⚓ 定期船の船長』から定期連絡船で渡ることもできます）" },
+        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "港町せづラボの『🔨 造船所の親方』に『風車の風結晶』を届けて航海士テストに合格すれば、マイ帆船『メロディ号』を進水できますよ！（船を入手すると定期連絡船の航路も開通します）" },
         { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "船を手に入れたら、東の『エメラルド大樹大陸』にある 第2章『クリスタルの森』へ、まーちゃんを 探しに行こう！" }
       ]
     },
@@ -138,7 +138,7 @@ window.SEZULABO_STORY = {
         { speaker: "ことかっぱ", portrait: "assets/octopath_2d/octopath_kotokappa.png", text: "すっごーいっぱ！ ピカピカ光って まるで 音楽の心臓みたいだっぱ！" },
         { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "ついに 5人全員が そろいましたね！ どんなに高い山も 暗い雲も、5人なら 必ず越えられます！" },
         { speaker: "ナレーション", portrait: "", text: "🎉 マッキー先生（賢者・弱点無視ブレイカー）が 仲間に なった！ ＆ ⚙ 重要アイテム『古代エンジンコア』を入手した！" },
-        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "さあ、すぐ南の『雲海峠の関所村』にいる『🛠 飛空艇技師長』に このコアを届けよう！ 伝説の飛空艇『メロディ・ファルコン号』が いよいよ大空へ飛び立つぞ！" }
+        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "さあ、すぐ南の『雲海峠の関所村』にいる『🛠 飛空艇技師長』に このコアを届けよう！ 起動テストと試運転を突破すれば、伝説の飛空艇『メロディ・ファルコン号』が ついに大空へ飛び立つぞ！" }
       ]
     },
 
@@ -315,7 +315,7 @@ window.SEZULABO_STORY = {
     after_meadow_need_ship: [
       [
         { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "『風車の風結晶』を 手に入れたね！ まずは 港町せづラボの南門にいる『🔨 造船所の親方』に 届けに行こうよ！" },
-        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "親方さんに報告すれば、海を渡れるマイ帆船『メロディ号』を 託してもらえますよ！" }
+        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "親方さんの『航海士テスト』に合格して進水式をむかえれば、マイ帆船『メロディ号』で 広い海へ出発できますよ！" }
       ],
       [
         { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "ぼく、ゲージはちょっと遅いけど 攻撃力なら だれにも負けないよ！ ゆっこ先生が 回復と応援をしてくれたら 最強コンビだね！" }
@@ -353,7 +353,7 @@ window.SEZULABO_STORY = {
     after_dock_need_airship: [
       [
         { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "ついに 5人全員集結＆『古代エンジンコア』を手に入れたぞ！ すぐ南の『雲海峠の関所村』にいる『🛠 飛空艇技師長』に コアを届けよう！" },
-        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "技師長さんにコアを組み込んでもらえば、伝説の飛空艇『メロディ・ファルコン号』で 大空へ飛び立てますね！" }
+        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "技師長さんのもとで 起動テストと試運転バトルを突破すれば、伝説の飛空艇『メロディ・ファルコン号』で 大空へ飛び立てますね！" }
       ],
       [
         { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "5人そろった今なら どんな強敵も へっちゃらだよ！ 早く 飛空艇に 乗ってみたいなー！" }
