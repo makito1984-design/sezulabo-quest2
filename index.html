@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>せづラボクエスト２ ～響け！ちえのメロディ～</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261226c">
 </head>
 <body>
   <div id="app">
     <!-- サウンドコントロール（常時右上） -->
     <div id="top-controls" class="top-controls">
+      <span id="hud-title-pill" class="hud-pill title-badge-pill">🌱 はじまりの冒険者</span>
       <span id="hud-grade-pill" class="hud-pill">学年：1年</span>
       <span id="hud-lv-pill" class="hud-pill">Lv.1</span>
       <button id="btn-mute" class="icon-btn" title="BGMオン/オフ">🔊</button>
@@ -34,46 +35,240 @@
           </div>
         </div>
         <button id="btn-start" class="btn-primary-gold">ぼうけんを はじめる</button>
+        <div class="title-school-bar">
+          <button id="btn-title-jumon" class="btn-small">🔑 ふっかつのじゅもん</button>
+          <button id="btn-title-letter" class="btn-small">💌 おたよりコード</button>
+          <button id="btn-title-teacher" class="btn-small">🎓 せんせい用</button>
+          <label class="title-hira-toggle"><input type="checkbox" id="chk-title-hiragana"><span>あ ひらがな優先</span></label>
+        </div>
         <p class="title-hint">国語・算数 × FF6風ATBバトル × オクトパス風ブレイク</p>
       </div>
     </section>
 
-    <!-- 2. ワールドマップ画面 -->
+    <!-- 2. FF6風 フィールド＆街探索画面 -->
     <section id="screen-world" class="screen">
-      <div class="bg-layer world-bg" style="background-image:url('assets/title_and_keyart/world_map.jpg')"></div>
       <div class="world-header panel">
-        <span class="world-title">🗺 せづラボワールドマップ</span>
-        <span id="world-progress" class="world-progress">クリア：0 / 5</span>
-        <div class="world-actions">
-          <button id="btn-open-town" class="btn-small">🏘 港町・仲間・ふくしゅう</button>
+        <span id="world-map-title" class="world-title">🗺 せづラボ大陸（フィールド）</span>
+        <span id="world-progress" class="world-progress">クリア：0 / 10</span>
+        <span id="world-explore-pill" class="world-explore-pill">🗺 探索 0%｜✨ 0/36｜🏆 0/12</span>
+        <div class="world-actions world-actions-clean">
+          <div id="world-primary-actions" class="world-primary-actions">
+            <button id="btn-ff6-menu" class="btn-small ff6-menu-trigger" title="メニューをひらく (Mキー)">📋 メニュー</button>
+            <button id="btn-world-map" class="btn-small">🗺 地図</button>
+            <button id="btn-equip-modal" class="btn-small">⚔ 装備・店</button>
+            <button id="btn-adventure-log" class="btn-small">📖 図鑑・記録</button>
+            <button id="btn-chapter-drawer" class="btn-small">📜 章をえらぶ</button>
+            <button id="btn-daily-challenge" class="btn-small daily-btn">📅 今日の挑戦</button>
+            <button id="btn-world-more" class="btn-small world-more-btn">⋯ その他 ▾</button>
+          </div>
+          <div id="world-more-tray" class="world-more-tray hidden">
+            <button id="btn-ship-toggle" class="btn-small">⛵ 船:未入手</button>
+            <button id="btn-airship-toggle" class="btn-small">🚀 飛空艇:未入手</button>
+            <button id="btn-time-toggle" class="btn-small" title="時間帯をきりかえ">☀️ 朝</button>
+            <button id="btn-dash-toggle" class="btn-small">🏃 ダッシュ:OFF</button>
+            <button id="btn-party-chat" class="btn-small">💬 なかま</button>
+            <button id="btn-warp-modal" class="btn-small">🎵 ワープ</button>
+            <button id="btn-quest-log" class="btn-small">📋 クエスト帳</button>
+            <button id="btn-toggle-field-town" class="btn-small">🏘 港町へ</button>
+            <button id="btn-open-town" class="btn-small">👥 仲間・ふくしゅう</button>
+            <button id="btn-world-jumon" class="btn-small">🔑 じゅもん</button>
+            <button id="btn-world-cert" class="btn-small">🏅 認定証</button>
+            <button id="btn-world-teacher" class="btn-small">🎓 せんせい用</button>
+          </div>
         </div>
       </div>
 
-      <div class="map-pins">
-        <button class="map-pin pin-town" data-action="town">
-          <span class="pin-badge">拠点</span>
-          <span class="pin-name">港町せづラボ</span>
-        </button>
-        <button class="map-pin pin-meadow" data-stage="meadow">
-          <span class="pin-badge math">算数</span>
-          <span class="pin-name">風車の草原</span>
-        </button>
-        <button class="map-pin pin-forest" data-stage="forest">
-          <span class="pin-badge jp">国語</span>
-          <span class="pin-name">クリスタルの森</span>
-        </button>
-        <button class="map-pin pin-sea" data-stage="sea">
-          <span class="pin-badge math">算数応用</span>
-          <span class="pin-name">星明かりの海辺</span>
-        </button>
-        <button class="map-pin pin-sky" data-stage="sky">
-          <span class="pin-badge jp">国語応用</span>
-          <span class="pin-name">天空の聖域</span>
-        </button>
-        <button class="map-pin pin-citadel" data-stage="citadel">
-          <span class="pin-badge boss">ラスボス</span>
-          <span class="pin-name">クリスタル大聖堂</span>
-        </button>
+      <div class="map-viewport">
+        <canvas id="world-canvas"></canvas>
+
+        <!-- 大陸進入シネマティック・テロップ -->
+        <div id="continent-banner" class="continent-banner hidden">
+          <div id="continent-banner-title" class="continent-banner-title">― はじまりの風大陸 ―</div>
+          <div id="continent-banner-sub" class="continent-banner-sub">セントラル・ウィンド</div>
+        </div>
+
+        <!-- 発見トースト通知（名所・キラキラ・レア魔物・街道ブースト） -->
+        <div id="map-toast" class="map-toast hidden"></div>
+
+        <!-- FF6風 操作ガイド -->
+        <div class="map-hint-bar">矢印キー / WASD / タップで移動（街道は1.35倍速！）　・　Enter / しらべる で会話・採取</div>
+
+        <!-- タッチ・マウス用 FF6風十字キー＆しらべるボタン -->
+        <div class="map-controls-overlay">
+          <div class="dpad">
+            <button class="dpad-btn dpad-up" data-dir="3" aria-label="上">▲</button>
+            <button class="dpad-btn dpad-left" data-dir="1" aria-label="左">◀</button>
+            <button class="dpad-btn dpad-right" data-dir="2" aria-label="右">▶</button>
+            <button class="dpad-btn dpad-down" data-dir="0" aria-label="下">▼</button>
+          </div>
+          <button id="btn-map-action" class="btn-map-action">しらべる<br><span>はなす</span></button>
+        </div>
+
+        <!-- FF6風 青グラデーション会話ウィンドウ -->
+        <div id="ff6-dialog-box" class="ff6-dialog-box hidden">
+          <div id="ff6-dialog-portrait" class="ff6-dialog-portrait hidden" aria-label="キャラクター表情"></div>
+          <div class="ff6-dialog-body">
+            <div id="ff6-dialog-speaker" class="ff6-dialog-speaker"></div>
+            <div id="ff6-dialog-text" class="ff6-dialog-text"></div>
+            <div id="ff6-dialog-actions" class="ff6-dialog-actions"></div>
+          </div>
+        </div>
+
+        <!-- クイック章選択メニュー（歩いて入ることも、ここから選ぶことも可能） -->
+        <div id="chapter-drawer" class="modal-backdrop hidden">
+          <div class="chapter-modal panel">
+            <div class="chapter-modal-head">
+              <h3>📜 ぼうけんの 章を えらぶ</h3>
+              <button id="btn-close-chapter-drawer" class="btn-small">✕ とじる</button>
+            </div>
+            <p class="chapter-modal-sub">フィールドを歩いて入ることも、ここから直接出発することもできます。</p>
+            <div class="chapter-list">
+              <button class="chapter-card" data-stage="meadow">
+                <span class="pin-badge math">第1章・算数</span>
+                <b>風車の草原（はじまりの風大陸）</b>
+                <small>★クリアで「こっちゃん」加入＆帆船イベント解放！</small>
+              </button>
+              <button class="chapter-card" data-stage="forest">
+                <span class="pin-badge jp">第2章・国語</span>
+                <b>クリスタルの森（エメラルド大樹大陸）</b>
+                <small>★クリアで「まーちゃん」加入！</small>
+              </button>
+              <button class="chapter-card" data-stage="sea">
+                <span class="pin-badge math">第3章・算数応用</span>
+                <b>星明かりの海辺（星潮の南西大陸）</b>
+                <small>★クリアで「ことかっぱ」加入！</small>
+              </button>
+              <button class="chapter-card" data-stage="dock">
+                <span class="pin-badge math">第4章・飛空艇解放</span>
+                <b>古代飛空艇ドック（雲海と翼の北西大陸）</b>
+                <small>★クリアで「マッキー先生」加入＆飛空艇入手！</small>
+              </button>
+              <button class="chapter-card" data-stage="sky">
+                <span class="pin-badge jp">第5章・国語応用</span>
+                <b>天空の聖域・鐘楼の回廊</b>
+                <small>フロストオウル ／ 天空機械グリフォン</small>
+              </button>
+              <button class="chapter-card" data-stage="ice_coral">
+                <span class="pin-badge math">第6章・算国ミックス</span>
+                <b>氷結の縦穴・陽だまりの珊瑚洞</b>
+                <small>アイススピリット ／ 珊瑚の巨獣</small>
+              </button>
+              <button class="chapter-card" data-stage="memory_vault">
+                <span class="pin-badge jp">第7章・大王の導き</span>
+                <b>記憶の地下書庫（せづラボ旧村）</b>
+                <small>わすれもの番人 ／ 記憶の守護竜</small>
+              </button>
+              <button class="chapter-card" data-stage="citadel">
+                <span class="pin-badge boss">最終章・ラスボス</span>
+                <b>クリスタル大聖堂（全3層）</b>
+                <small>スターライトクラゲ ／ エクリプスドラゴン</small>
+              </button>
+              <button class="chapter-card" data-stage="hidden_fork">
+                <span class="pin-badge boss">隠し・上級ミックス</span>
+                <b>忘れられた音叉島（最南東離島）</b>
+                <small>オメガクラゲ ／ ハーモニーリヴァイアサン</small>
+              </button>
+              <button class="chapter-card" data-stage="hidden_dojo">
+                <span class="pin-badge boss">隠し・裏ボス連戦</span>
+                <b>伝説の知恵道場（古の森島）</b>
+                <small>レジェンド・マッキー ／ 真ゆっこ先生（幻影）</small>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 定期連絡船・行き先選択モーダル -->
+        <div id="ferry-modal" class="modal-backdrop hidden">
+          <div class="chapter-modal panel ferry-modal-box">
+            <div class="chapter-modal-head">
+              <h3 id="ferry-modal-title">⚓ 定期連絡船・行き先をえらぶ</h3>
+              <button id="btn-close-ferry-modal" class="btn-small">✕ とじる</button>
+            </div>
+            <p class="chapter-modal-sub" id="ferry-modal-sub">海をこえて、ほかの大陸の港町へ 定期船で移動できます。</p>
+            <div id="ferry-dest-list" class="ferry-dest-list"></div>
+          </div>
+        </div>
+
+        <!-- 冒険図鑑＆メロディワープモーダル（メロディワープ／探索コレクション／魔物図鑑） -->
+        <div id="adventure-modal" class="modal-backdrop hidden">
+          <div class="chapter-modal panel adventure-modal-box">
+            <div class="chapter-modal-head">
+              <h3>📖 せづラボ冒険図鑑＆メロディワープ</h3>
+              <button id="btn-close-adventure-modal" class="btn-small">✕ とじる</button>
+            </div>
+            <div class="adv-tabs">
+              <button class="adv-tab-btn active" data-advtab="warp">🎵 ワープ</button>
+              <button class="adv-tab-btn" data-advtab="explore">🏆 探索</button>
+              <button class="adv-tab-btn" data-advtab="bestiary">👾 魔物図鑑・おとも</button>
+              <button class="adv-tab-btn" data-advtab="story">📜 あらすじ</button>
+              <button class="adv-tab-btn" data-advtab="study">📊 まなび記録・称号</button>
+            </div>
+            <div id="adv-panel-warp" class="adv-panel active">
+              <p class="chapter-modal-sub">一度訪れた街へ、一瞬でワープできます！</p>
+              <div id="warp-town-list" class="warp-grid"></div>
+            </div>
+            <div id="adv-panel-explore" class="adv-panel">
+              <div id="explore-summary-cards" class="explore-summary-cards"></div>
+              <div id="wonder-checklist" class="wonder-list"></div>
+            </div>
+            <div id="adv-panel-bestiary" class="adv-panel">
+              <p class="chapter-modal-sub" id="bestiary-summary-text">倒して改心させた魔物を「おとも」にセットすると、バトルで応援＆特殊効果が発動します！</p>
+              <div id="bestiary-grid" class="bestiary-grid"></div>
+            </div>
+            <div id="adv-panel-story" class="adv-panel">
+              <div id="story-objective-box" class="story-objective-box"></div>
+              <div id="story-chronicle-list" class="story-chronicle-list"></div>
+            </div>
+            <div id="adv-panel-study" class="adv-panel">
+              <div class="study-top-grid">
+                <div class="study-radar-box">
+                  <canvas id="study-radar-canvas" width="240" height="220"></canvas>
+                </div>
+                <div class="study-info-col">
+                  <div id="study-diagnosis-box" class="study-diagnosis-box"></div>
+                  <div id="study-daily-card" class="study-daily-card"></div>
+                </div>
+              </div>
+              <h4 class="study-section-title">🏅 称号・実績バッジ（タップして装着） <button id="btn-study-cert" class="btn-small" style="margin-left:8px;">🖨 A4 認定証を印刷</button></h4>
+              <div id="titles-grid" class="titles-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- サブクエスト帳モーダル（全8街×2本＝16本） -->
+        <div id="quest-log-modal" class="modal-backdrop hidden">
+          <div class="chapter-modal panel quest-log-box">
+            <div class="chapter-modal-head">
+              <h3>📋 せづラボ クエスト帳 <span id="quest-log-progress" class="quest-progress-pill">0 / 16</span></h3>
+              <button id="btn-close-quest-log" class="btn-small">✕ とじる</button>
+            </div>
+            <p class="chapter-modal-sub">8つの街の人々に話しかけてサブクエストを受注・達成しよう！</p>
+            <div id="quest-log-list" class="quest-log-list"></div>
+          </div>
+        </div>
+
+        <!-- サブクエスト用クイッククイズモーダル -->
+        <div id="quest-quiz-modal" class="modal-backdrop hidden">
+          <div class="quiz-box panel">
+            <div class="quiz-top">
+              <span id="qq-subject-badge" class="quiz-badge math">算数</span>
+              <span id="qq-title" class="quiz-actor-info">サブクエスト挑戦！</span>
+              <span id="qq-progress" class="wait-pill">1 / 2問</span>
+            </div>
+            <p id="qq-question" class="quiz-question"></p>
+            <div class="quiz-helpers">
+              <button id="btn-qq-speak" class="btn-small">🔊 よみあげる</button>
+              <button id="btn-qq-hint" class="btn-small btn-hint">👓 ヒントを見る</button>
+            </div>
+            <div id="qq-hint-text" class="quiz-hint-text hidden"></div>
+            <div id="qq-choices" class="quiz-choices"></div>
+            <div id="qq-feedback" class="quiz-feedback hidden">
+              <div id="qq-result-title" class="quiz-result-title"></div>
+              <div id="qq-explain" class="quiz-explain"></div>
+              <button id="btn-qq-next" class="btn-primary-gold">つぎへ</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -95,8 +290,8 @@
           <div class="inn-grid">
             <div class="inn-card">
               <h3>🛏 やすらぎの宿屋</h3>
-              <p>パーティ全員の HP・MP を まんたんにします。</p>
-              <button id="btn-inn-heal" class="btn-primary-gold">ぜんかいふく する</button>
+              <p>パーティ全員の HP・MP を まんたんにします（レベルに応じた宿泊料がかかります）。</p>
+              <button id="btn-inn-heal" class="btn-primary-gold">ぜんかいふく する（30G）</button>
               <p id="inn-msg" class="feedback-note"></p>
             </div>
             <div class="inn-card">
@@ -114,6 +309,7 @@
                 <input type="checkbox" id="chk-auto-speak">
                 <span>もんだいを じどうで よみあげる</span>
               </label>
+              <button id="btn-reset-save" class="btn-small" style="margin-top:6px;border-color:#fb7185;color:#fecdd3;">🔄 はじめから遊ぶ（セーブ初期化）</button>
             </div>
           </div>
         </div>
@@ -144,6 +340,9 @@
           <div class="bond-track"><div id="bond-fill" class="bond-fill"></div></div>
           <span id="bond-pct">0%</span>
         </div>
+        <span id="battle-combo-pill" class="battle-combo-pill hidden">🔥 0コンボ</span>
+        <span id="battle-buddy-pill" class="battle-buddy-pill hidden"></span>
+        <div id="battle-buffs" class="battle-buffs"></div>
         <button id="btn-battle-escape" class="btn-small">にげる</button>
       </div>
 
@@ -159,6 +358,7 @@
                 <span id="enemy-name" class="enemy-name">クリスタルスライム</span>
                 <span id="enemy-break-tag" class="break-tag hidden">BREAK!</span>
               </div>
+              <div id="enemy-boss-charge" class="enemy-boss-charge hidden">⚠ 大技まであと2ターン！ブレイクで阻止！</div>
               <div class="hp-bar-track enemy-hp-track">
                 <div id="enemy-hp-fill" class="hp-bar-fill enemy-hp-fill"></div>
               </div>
@@ -171,6 +371,8 @@
             <div class="enemy-sprite-wrap">
               <div id="enemy-sprite" class="sprite-cell enemy-sprite"></div>
               <div id="vfx-enemy" class="vfx-layer hidden"></div>
+              <div id="enemy-burst-layer" class="enemy-burst-layer"></div>
+              <div id="enemy-redeem-bubble" class="enemy-redeem-bubble hidden"></div>
             </div>
           </div>
         </div>
@@ -178,6 +380,8 @@
         <div class="party-zone" id="battle-party-zone"></div>
       </div>
 
+      <!-- 撃破フラッシュ -->
+      <div id="battle-flash" class="battle-flash hidden"></div>
       <!-- フローティングダメージ -->
       <div id="floating-layer" class="floating-layer"></div>
 
@@ -191,14 +395,51 @@
       <div class="battle-ui panel">
         <div class="command-box" id="command-box">
           <div class="cmd-header" id="cmd-actor-name">待機中...</div>
+          <div class="cmd-sub-note" id="cmd-sub-note"></div>
           <div class="cmd-buttons">
             <button id="cmd-attack" class="cmd-btn" disabled>⚔ たたかう</button>
             <button id="cmd-skill" class="cmd-btn cmd-skill" disabled>✨ 特技クイズ</button>
             <button id="cmd-special" class="cmd-btn cmd-special" disabled>🎵 固有スキル</button>
-            <button id="cmd-unite" class="cmd-btn cmd-unite" disabled>🌈 5人合体技</button>
+            <button id="cmd-item" class="cmd-btn cmd-item" disabled>🎒 どうぐ</button>
+            <button id="cmd-unite" class="cmd-btn cmd-unite" style="grid-column:1 / -1;" disabled>🌈 5人合体技</button>
           </div>
         </div>
         <div class="party-status-table" id="party-status-table"></div>
+      </div>
+
+      <!-- バトルどうぐモーダル -->
+      <div id="battle-item-modal" class="modal-backdrop hidden">
+        <div class="chapter-modal panel battle-item-box">
+          <div class="chapter-modal-head">
+            <h3>🎒 バトルどうぐを使う</h3>
+            <button id="btn-close-battle-item" class="btn-small">✕ もどる</button>
+          </div>
+          <div id="battle-item-list" class="battle-item-list"></div>
+        </div>
+      </div>
+
+      <!-- ダンジョン内のミニ分岐イベントモーダル -->
+      <div id="dungeon-fork-modal" class="modal-backdrop hidden">
+        <div class="chapter-modal panel dungeon-fork-box">
+          <div class="chapter-modal-head">
+            <h3 id="fork-title">🗝 ダンジョンの分かれ道！</h3>
+          </div>
+          <p class="chapter-modal-sub" id="fork-sub">つぎの部屋へ進むまえに、どの道を選びますか？</p>
+          <div class="fork-choices">
+            <button id="btn-fork-chest" class="fork-choice-btn chest">
+              <span class="fork-icon">🎁</span>
+              <div><b>光る宝箱の部屋</b><small>ゴールドや回復どうぐが手に入る！</small></div>
+            </button>
+            <button id="btn-fork-fire" class="fork-choice-btn fire">
+              <span class="fork-icon">🔥</span>
+              <div><b>あたたかい焚き火</b><small>全員のHP+40%・MP+30%回復！</small></div>
+            </button>
+            <button id="btn-fork-riddle" class="fork-choice-btn riddle">
+              <span class="fork-icon">🧩</span>
+              <div><b>なぞなぞの扉</b><small>1問正解で次の敵のシールド-2＆攻撃力UP！</small></div>
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- クイズモーダル（ATB自動ストップ / WAITモード） -->
@@ -206,8 +447,13 @@
         <div class="quiz-box panel">
           <div class="quiz-top">
             <span id="quiz-subject-badge" class="quiz-badge math">算数</span>
+            <span id="quiz-tier-badge" class="quiz-tier-pill">⭐きほん</span>
             <span id="quiz-actor-info" class="quiz-actor-info">こっちゃん の 攻撃！</span>
             <span class="wait-pill">⏸ ATBていし中</span>
+          </div>
+          <div id="quiz-timer-wrap" class="quiz-timer-wrap">
+            <div class="quiz-timer-track"><div id="quiz-timer-fill" class="quiz-timer-fill"></div></div>
+            <span id="quiz-timer-label" class="quiz-timer-label">⚡ ジャスト回答ボーナス受付中！</span>
           </div>
           <p id="quiz-question" class="quiz-question">もんだい</p>
           <div class="quiz-helpers">
@@ -225,6 +471,71 @@
       </div>
     </section>
 
+    <!-- 装備＆ぶき・ぼうぐ屋・どうぐ・鍛冶屋モーダル -->
+    <div id="equip-modal" class="modal-backdrop hidden">
+      <div class="modal-card panel equip-modal-card">
+        <div class="equip-header-bar">
+          <div>
+            <h3 style="margin:0;">⚔ 装備・お店・鍛冶屋</h3>
+            <div class="equip-sub" id="equip-location-sub">武器や防具をそうび・強化して、パーティを強くしよう！</div>
+          </div>
+          <div class="equip-header-right">
+            <span id="equip-gold-pill" class="equip-gold-pill">🪙 120 G</span>
+            <button id="btn-close-equip-modal" class="btn-small">✕ とじる</button>
+          </div>
+        </div>
+        <div class="equip-tabs">
+          <button class="equip-tab-btn active" data-equip-tab="party">🎒 パーティ装備</button>
+          <button class="equip-tab-btn" data-equip-tab="shop">🛒 ぶき・ぼうぐ屋</button>
+          <button class="equip-tab-btn" data-equip-tab="items">🧪 どうぐ屋</button>
+          <button class="equip-tab-btn" data-equip-tab="forge">🔨 鍛冶屋（強化）</button>
+        </div>
+        <div id="equip-tab-party" class="equip-tab-pane">
+          <div class="equip-party-toolbar">
+            <span class="equip-hint-txt">持っている武器・防具を仲間ごとに自由に付け替えられます</span>
+            <button id="btn-auto-equip" class="btn-small equip-auto-btn">⚡ 全員最強装備</button>
+          </div>
+          <div id="equip-party-list" class="equip-party-list"></div>
+        </div>
+        <div id="equip-tab-shop" class="equip-tab-pane hidden">
+          <div class="equip-hint-txt" id="equip-shop-hint" style="margin-bottom:8px;">バトルやサブクエで集めたゴールド（G）で新しい装備を買おう！ 街ごとにご当地限定装備も販売！</div>
+          <div id="equip-shop-list" class="equip-shop-grid"></div>
+        </div>
+        <div id="equip-tab-items" class="equip-tab-pane hidden">
+          <div class="equip-hint-txt" style="margin-bottom:8px;">バトル中に「🎒 どうぐ」コマンドで使える便利な消費アイテムを買おう！</div>
+          <div id="equip-items-list" class="equip-shop-grid"></div>
+        </div>
+        <div id="equip-tab-forge" class="equip-tab-pane hidden">
+          <div class="equip-hint-txt" style="margin-bottom:8px;">持っている武器・防具を最大 +3 まで鍛えて性能を大幅アップ！（+1ごとに能力+20%）</div>
+          <div id="equip-forge-list" class="equip-shop-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 勝利リザルト＆レベルアップ豪華演出オーバーレイ（バトル・フィールド共通） -->
+    <div id="celebration-overlay" class="celebration-overlay hidden">
+      <div class="celeb-light-beam"></div>
+      <div id="confetti-layer" class="confetti-layer"></div>
+      <div class="celeb-card panel">
+        <div id="celeb-kicker" class="celeb-kicker">VICTORY!</div>
+        <h2 id="celeb-title" class="celeb-title">🎉 バトルに しょうり！</h2>
+        <div id="celeb-rewards" class="celeb-rewards"></div>
+        <div id="celeb-exp-section" class="celeb-exp-section">
+          <div class="celeb-exp-head">
+            <span id="celeb-lv-label">Lv.1</span>
+            <span id="celeb-exp-text">EXP 0 / 100</span>
+          </div>
+          <div class="celeb-exp-track">
+            <div id="celeb-exp-fill" class="celeb-exp-fill"></div>
+          </div>
+        </div>
+        <div id="celeb-lv-banner" class="celeb-lv-banner hidden">✨ LEVEL UP! ✨</div>
+        <div id="celeb-stats-grid" class="celeb-stats-grid hidden"></div>
+        <div id="celeb-milestone" class="celeb-milestone hidden"></div>
+        <button id="btn-celeb-ok" class="btn-primary-gold celeb-ok-btn">つぎへ ▶</button>
+      </div>
+    </div>
+
     <!-- 5. エンディング画面 -->
     <section id="screen-ending" class="screen">
       <div class="bg-layer" style="background-image:url('assets/title_and_keyart/ending_illustration.jpg')"></div>
@@ -232,15 +543,237 @@
         <h2>🎉 ゲームクリア おめでとう！</h2>
         <p id="ending-summary">ゆっこ先生と 仲間たちは、ちえのメロディで 世界を すくった！</p>
         <div class="ending-actions">
-          <button id="btn-ending-world" class="btn-primary-gold">マップへ もどる</button>
+          <button id="btn-ending-cert" class="btn-primary-gold">🖨 A4 クリア認定証を印刷</button>
+          <button id="btn-ending-world" class="btn-small">マップへ もどる</button>
           <button id="btn-ending-title" class="btn-small">タイトルへ</button>
         </div>
       </div>
     </section>
   </div>
 
-  <script src="js/audio.js"></script>
-  <script src="js/data_loader.js"></script>
-  <script src="js/game.js"></script>
+  <!-- FF6風 ステータス＆持ち物メニュー画面 -->
+  <div id="ff6-menu-overlay" class="ff6-menu-overlay hidden" role="dialog" aria-label="パーティメニュー">
+    <div class="ff6-menu-shell">
+      <div class="ff6-menu-main">
+        <div class="ff6-left-col">
+          <div class="ff6-box ff6-cmd-box">
+            <ul class="ff6-cmd-list" id="ff6-cmd-list">
+              <li><button class="ff6-cmd-btn active" data-ff6-cmd="party"><span class="ff6-cursor">👉</span>パーティ</button></li>
+              <li><button class="ff6-cmd-btn" data-ff6-cmd="item"><span class="ff6-cursor">👉</span>アイテム</button></li>
+              <li><button class="ff6-cmd-btn" data-ff6-cmd="special"><span class="ff6-cursor">👉</span>とくしゅ</button></li>
+              <li><button class="ff6-cmd-btn" data-ff6-cmd="equip"><span class="ff6-cursor">👉</span>そうび</button></li>
+              <li><button class="ff6-cmd-btn" data-ff6-cmd="status"><span class="ff6-cursor">👉</span>ステータス</button></li>
+              <li><button class="ff6-cmd-btn" data-ff6-cmd="order"><span class="ff6-cursor">👉</span>ならびかえ</button></li>
+              <li><button class="ff6-cmd-btn" data-ff6-cmd="config"><span class="ff6-cursor">👉</span>コンフィグ</button></li>
+              <li><button class="ff6-cmd-btn" data-ff6-cmd="save"><span class="ff6-cursor">👉</span>セーブ</button></li>
+            </ul>
+          </div>
+          <div class="ff6-info-box">
+            <div class="ff6-info-row"><span class="ff6-cyan">TIME</span><span id="ff6-info-time">00:00</span></div>
+            <div class="ff6-info-row"><span class="ff6-cyan">歩数</span><span id="ff6-info-steps">0</span></div>
+            <div class="ff6-info-row"><span class="ff6-cyan">ゴールド</span><span id="ff6-info-gold">0</span></div>
+          </div>
+        </div>
+
+        <div class="ff6-box ff6-right-panel" id="ff6-right-panel">
+          <!-- JSでパーティ一覧 / アイテム / そうび / ステータス等を描画 -->
+        </div>
+      </div>
+
+      <div class="ff6-location-line">
+        <span class="ff6-cyan">現在位置：</span><span id="ff6-location-name">港町せづラボ</span>
+      </div>
+
+      <div class="ff6-box ff6-bottom-bar">
+        <span id="ff6-help-msg" class="ff6-help-msg">メンバーをクリックすると詳細ステータスが見られます</span>
+        <div class="ff6-bottom-actions">
+          <button id="btn-ff6-close" class="ff6-close-btn">✕ メニューを閉じる (M / Esc)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="inn-fade-overlay" class="inn-fade-overlay" aria-hidden="true">
+    <div class="inn-fade-text">🌙 ぐっすり やすんでいます…</div>
+  </div>
+
+  <!-- ふっかつのじゅもんモーダル（端末間セーブ引き継ぎ） -->
+  <div id="jumon-modal" class="modal-backdrop hidden">
+    <div class="chapter-modal panel school-modal-box">
+      <div class="chapter-modal-head">
+        <h3>🔑 ふっかつのじゅもん（べつの端末へ引きつぎ）</h3>
+        <button id="btn-close-jumon" class="btn-small">✕ とじる</button>
+      </div>
+      <div class="school-section-card">
+        <div class="school-label">いまの ぼうけんの じゅもん（メモしてね）</div>
+        <div class="jumon-code-row">
+          <code id="jumon-current-code" class="jumon-code-box">あいうえ-かきくけ-さしすせ</code>
+          <button id="btn-copy-jumon" class="btn-small">📋 コピー</button>
+        </div>
+      </div>
+      <div class="school-section-card">
+        <div class="school-label">じゅもんを いれて つづきから あそぶ</div>
+        <div class="jumon-input-row">
+          <input id="jumon-input" type="text" class="school-input" placeholder="ひらがな12もじ（ハイフンなしでもOK）">
+          <button id="btn-apply-jumon" class="btn-primary-gold" style="padding:8px 16px;font-size:0.9rem;">よみこむ</button>
+        </div>
+        <p id="jumon-feedback" class="feedback-note" style="margin-top:8px;"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 先生用設定＆おたよりコードモーダル -->
+  <div id="teacher-modal" class="modal-backdrop hidden">
+    <div class="chapter-modal panel school-modal-box teacher-modal-box">
+      <div class="chapter-modal-head">
+        <h3>🎓 せんせい用設定 ＆ おたよりコード</h3>
+        <button id="btn-close-teacher" class="btn-small">✕ とじる</button>
+      </div>
+      <div class="tc-tabs" style="margin-bottom:10px;">
+        <button id="btn-tab-letter" class="tc-tab-btn active">💌 おたよりコード入力（児童用）</button>
+        <button id="btn-tab-teacher-cfg" class="tc-tab-btn">🔐 せんせい設定（パスコード）</button>
+      </div>
+
+      <div id="teacher-pane-letter" class="school-section-card">
+        <p class="chapter-modal-sub" style="margin-bottom:8px;">先生からもらった「おたよりコード」を入れると、学年や出題設定が自動でセットされます（パスコード不要）。</p>
+        <div class="jumon-input-row">
+          <input id="letter-code-input" type="text" class="school-input" placeholder="例：SEZU2-G3-M-T2-D1-H0-XX">
+          <button id="btn-apply-letter-code" class="btn-primary-gold" style="padding:8px 16px;font-size:0.9rem;">セットする</button>
+        </div>
+        <p id="letter-code-feedback" class="feedback-note" style="margin-top:8px;"></p>
+      </div>
+
+      <div id="teacher-pane-lock" class="school-section-card hidden">
+        <p class="chapter-modal-sub" style="margin-bottom:8px;">先生用パスコードを入力してください（初期値：<b>1234</b>）</p>
+        <div class="jumon-input-row">
+          <input id="tc-passcode-input" type="password" inputmode="numeric" class="school-input" placeholder="パスコード（初期値 1234）">
+          <button id="btn-unlock-teacher" class="btn-primary-gold" style="padding:8px 16px;font-size:0.9rem;">ひらく</button>
+        </div>
+        <p id="tc-passcode-error" class="feedback-note" style="color:#fb7185;margin-top:8px;"></p>
+      </div>
+
+      <div id="teacher-pane-settings" class="hidden">
+        <div class="school-section-card">
+          <div class="tc-form-grid">
+            <label>対象学年
+              <select id="tc-grade" class="school-input">
+                <option value="1">1年生</option><option value="2">2年生</option><option value="3">3年生</option>
+                <option value="4">4年生</option><option value="5">5年生</option><option value="6">6年生</option>
+              </select>
+            </label>
+            <label>出題教科
+              <select id="tc-subject-mode" class="school-input">
+                <option value="mix">算国ミックス（標準）</option>
+                <option value="math">算数だけ</option>
+                <option value="jp">国語だけ</option>
+              </select>
+            </label>
+            <label>問題難度（Tier）
+              <select id="tc-tier-mode" class="school-input">
+                <option value="0">章に合わせて自動（標準・4段階）</option>
+                <option value="1">⭐きほん 固定</option>
+                <option value="2">⭐⭐ステップアップ 固定</option>
+                <option value="3">⭐⭐⭐おうよう 固定</option>
+                <option value="4">👑マスター 固定</option>
+              </select>
+            </label>
+            <label>バトル難易度
+              <select id="tc-battle-diff" class="school-input">
+                <option value="easy">🌱 やさしい（敵攻撃0.6倍）</option>
+                <option value="normal">⚔ ふつう（標準）</option>
+                <option value="hard">🔥 むずかしい（敵攻撃1.3倍）</option>
+              </select>
+            </label>
+            <label>パスコード変更（4〜8桁数字）
+              <input id="tc-passcode-new" type="text" class="school-input" value="1234">
+            </label>
+            <label class="toggle-row" style="align-self:end;">
+              <input type="checkbox" id="tc-hiragana-mode">
+              <span>低学年向けひらがな優先UI</span>
+            </label>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button id="btn-save-teacher-cfg" class="btn-primary-gold" style="padding:8px 16px;font-size:0.9rem;">設定を保存</button>
+            <span id="tc-save-feedback" class="feedback-note" style="color:#4ade80;"></span>
+          </div>
+          <div class="jumon-code-row" style="margin-top:10px;">
+            <span style="font-size:0.78rem;color:#cbd5e1;">おたよりコード：</span>
+            <code id="tc-letter-output" class="jumon-code-box" style="font-size:0.86rem;">SEZU2-G1-X-T0-D1-H1-00</code>
+            <button id="btn-copy-letter-code" class="btn-small">📋 コピー</button>
+          </div>
+        </div>
+
+        <div class="school-section-card" style="margin-top:10px;">
+          <div class="school-label">✏ 先生オリジナル問題の追加（バトルで優先出題）</div>
+          <div class="tc-form-grid">
+            <label>教科
+              <select id="tc-cq-subject" class="school-input"><option value="math">算数</option><option value="jp">国語</option></select>
+            </label>
+            <label>学年
+              <select id="tc-cq-grade" class="school-input">
+                <option value="1">1年</option><option value="2">2年</option><option value="3">3年</option>
+                <option value="4">4年</option><option value="5">5年</option><option value="6">6年</option>
+              </select>
+            </label>
+          </div>
+          <input id="tc-cq-q" type="text" class="school-input school-input-full" placeholder="問題文を入力（例：今月の漢字『希望』の読みは？）" style="margin-top:6px;">
+          <div class="tc-form-grid" style="margin-top:6px;">
+            <input id="tc-cq-c0" type="text" class="school-input" placeholder="選択肢 1">
+            <input id="tc-cq-c1" type="text" class="school-input" placeholder="選択肢 2">
+            <input id="tc-cq-c2" type="text" class="school-input" placeholder="選択肢 3">
+            <input id="tc-cq-c3" type="text" class="school-input" placeholder="選択肢 4">
+          </div>
+          <div class="tc-form-grid" style="margin-top:6px;">
+            <label>正解の番号
+              <select id="tc-cq-ans" class="school-input"><option value="0">選択肢 1</option><option value="1">選択肢 2</option><option value="2">選択肢 3</option><option value="3">選択肢 4</option></select>
+            </label>
+            <input id="tc-cq-hint" type="text" class="school-input" placeholder="ヒント（任意）" style="align-self:end;">
+          </div>
+          <input id="tc-cq-explain" type="text" class="school-input school-input-full" placeholder="解説（任意）" style="margin-top:6px;">
+          <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button id="btn-add-custom-q" class="btn-small" style="border-color:#4ade80;color:#bbf7d0;">＋ 問題を追加</button>
+            <span id="tc-cq-feedback" class="feedback-note"></span>
+          </div>
+          <div id="tc-custom-q-list" class="tc-custom-q-list" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- A4横向き印刷用 クリア認定証モーダル -->
+  <div id="cert-modal" class="modal-backdrop hidden">
+    <div class="chapter-modal panel cert-modal-box">
+      <div class="chapter-modal-head no-print">
+        <h3>🏅 せづラボ名誉音楽隊 認定証（A4横印刷対応）</h3>
+        <button id="btn-close-cert" class="btn-small">✕ とじる</button>
+      </div>
+      <div class="cert-controls no-print">
+        <label>おなまえ：<input id="cert-name-input" type="text" class="school-input" placeholder="なまえを いれてね" style="width:220px;"></label>
+        <button id="btn-print-cert" class="btn-primary-gold" style="padding:8px 18px;font-size:0.92rem;">🖨 A4で印刷する</button>
+      </div>
+      <div id="cert-print-sheet" class="cert-print-sheet">
+        <div class="cert-border-inner">
+          <div class="cert-kicker">SEZULABO QUEST 2 — OFFICIAL CERTIFICATE</div>
+          <h2 id="cert-preview-rank" class="cert-title">🌟 せづラボ名誉音楽隊 グランドマスター 認定証</h2>
+          <div class="cert-name-line"><span id="cert-preview-name">せづラボの ゆうしゃ</span> <small>どの</small></div>
+          <p id="cert-preview-body" class="cert-body"></p>
+          <div id="cert-preview-stats" class="cert-stats-grid"></div>
+          <div class="cert-footer">
+            <span id="cert-preview-date">2026年 12月 26日</span>
+            <span class="cert-sign">せづラボ音楽隊 隊長 ゆっこ先生 ／ 顧問 マッキー先生</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js?v=20261226c"></script>
+  <script src="js/data_loader.js?v=20261226c"></script>
+  <script src="js/question_engine.js?v=20261226c"></script>
+  <script src="data/maps_data.js?v=20261226c"></script>
+  <script src="data/story_and_quests.js?v=20261226c"></script>
+  <script src="js/map_engine.js?v=20261226c"></script>
+  <script src="js/game.js?v=20261226c"></script>
+  <script src="js/school_features.js?v=20261226c"></script>
 </body>
 </html>
