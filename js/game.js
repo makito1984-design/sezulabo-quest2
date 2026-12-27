@@ -809,8 +809,43 @@
     return filtered.length > 0 ? filtered : (lines || []).slice(0, 1);
   }
 
+  let currentDungeonReturn = null;
+
+  /** ダンジョン最深部での章ボス戦突入 */
+  function startStageBossBattle(stageId) {
+    if (mapEngine) {
+      lastMapState = { id: mapEngine.currentMapId, x: mapEngine.player.tx, y: mapEngine.player.ty, dir: mapEngine.player.dir };
+    }
+    const chStory = window.SEZULABO_STORY && window.SEZULABO_STORY.chapters && window.SEZULABO_STORY.chapters[stageId];
+    if (chStory && chStory.intro && !save.cleared.includes(stageId) && mapEngine) {
+      mapEngine.openScript(chStory.intro, () => startBattle(stageId, false));
+    } else {
+      startBattle(stageId, false);
+    }
+  }
+
+  /** ドラクエ風迷路ダンジョン入口へ突入 */
+  function enterDungeonFlow(stageId) {
+    const dngId = window.SEZULABO_DUNGEON_ENTRY && window.SEZULABO_DUNGEON_ENTRY[stageId];
+    if (!dngId || !mapEngine) {
+      startStageBossBattle(stageId);
+      return;
+    }
+    const dngMap = window.SEZULABO_DUNGEON_MAPS && window.SEZULABO_DUNGEON_MAPS[dngId];
+    if (dngMap && dngMap.exitTo) {
+      currentDungeonReturn = { id: dngMap.exitTo.mapId || "field", x: dngMap.exitTo.x, y: dngMap.exitTo.y, dir: dngMap.exitTo.dir ?? 0 };
+    } else if (mapEngine.currentMapId === "field") {
+      currentDungeonReturn = { id: "field", x: mapEngine.player.tx, y: mapEngine.player.ty, dir: mapEngine.player.dir };
+    }
+    if (mapEngine.resetDungeonRun) mapEngine.resetDungeonRun(stageId);
+    mapEngine.start(dngId).then(() => {
+      const m = mapEngine.map;
+      showMapToast(`⚔ 迷路ダンジョン『${m ? m.name : ""}』に突入！ 宝箱と最深部のボスを探そう！`);
+    });
+  }
+
   /** フィールド・章選択ドロワー共通のステージ突入フロー */
-  function enterStageFlow(stageId) {
+  function enterStageFlow(stageId, options = {}) {
     const access = checkStageAccess(stageId);
     if (!access.ok) {
       if (mapEngine) {
@@ -823,15 +858,25 @@
       }
       return;
     }
-    if (mapEngine) {
-      lastMapState = { id: mapEngine.currentMapId, x: mapEngine.player.tx, y: mapEngine.player.ty, dir: mapEngine.player.dir };
+    const dngId = window.SEZULABO_DUNGEON_ENTRY && window.SEZULABO_DUNGEON_ENTRY[stageId];
+    const allowQuickBoss = !!(options.fromDrawer && (save.cleared.includes(stageId) || (save.teacherConfig && save.teacherConfig.unlockAllChapters)));
+    if (dngId && mapEngine && !options.directBoss) {
+      if (allowQuickBoss) {
+        const stName = (STAGES[stageId] && STAGES[stageId].name) || stageId;
+        mapEngine.openDialog({
+          speaker: `⚔ ${stName}`,
+          lines: ["迷路ダンジョンを探検しますか？ それとも最深部のボスとすぐ戦いますか？"],
+          confirmLabel: "🗺 迷路ダンジョンを探検",
+          confirmCb: () => enterDungeonFlow(stageId),
+          altLabel: "⚔ ボスとすぐ戦う",
+          altCb: () => startStageBossBattle(stageId),
+        });
+      } else {
+        enterDungeonFlow(stageId);
+      }
+      return;
     }
-    const chStory = window.SEZULABO_STORY && window.SEZULABO_STORY.chapters && window.SEZULABO_STORY.chapters[stageId];
-    if (chStory && chStory.intro && !save.cleared.includes(stageId) && mapEngine) {
-      mapEngine.openScript(chStory.intro, () => startBattle(stageId, false));
-    } else {
-      startBattle(stageId, false);
-    }
+    startStageBossBattle(stageId);
   }
 
   const FERRY_PORTS = [
@@ -1668,12 +1713,17 @@
         if (!save.openedChests) save.openedChests = [];
         if (!save.openedChests.includes(chest.id)) {
           save.openedChests.push(chest.id);
+          ensureEquipSave(save);
           const oldLv = save.level;
           const oldExp = save.exp;
           let gainedExp = 0;
-          if (chest.rewardType === "bond") save.bond = Math.min(100, save.bond + chest.amount);
+          if (chest.rewardType === "bond") save.bond = Math.min(100, save.bond + (chest.amount || 15));
+          if (chest.rewardType === "gold") save.gold = (save.gold || 0) + (chest.amount || 50);
+          if (chest.rewardType === "item" && chest.itemId) {
+            save.items[chest.itemId] = (save.items[chest.itemId] || 0) + (chest.amount || 1);
+          }
           if (chest.rewardType === "exp") {
-            gainedExp = chest.amount;
+            gainedExp = chest.amount || 40;
             save.exp += gainedExp;
             while (save.exp >= 100) { save.exp -= 100; save.level++; }
           }
@@ -1759,15 +1809,38 @@
         startBattle(null, false, null, monster);
       },
       onEnterStage: (stageId) => {
-        enterStageFlow(stageId);
+        enterStageFlow(stageId, { fromField: true });
+      },
+      onDungeonBossBattle: (stageId) => {
+        startStageBossBattle(stageId);
+      },
+      onDungeonHealSpring: () => {
+        PARTY_DEF.forEach((_, i) => {
+          save.hp[i] = getMaxHp(i);
+          save.mp[i] = getMaxMp(i);
+        });
+        persist();
+        updateHudPills();
       },
       onMapChange: (m) => {
         lastMapState = { id: m.id, x: mapEngine.player.tx, y: mapEngine.player.ty, dir: mapEngine.player.dir };
-        const isTown = m.id !== "field";
+        const isDng = m.type === "dq_dungeon";
+        const isTown = m.id !== "field" && !isDng;
         const titleEl = $("world-map-title");
-        if (titleEl) titleEl.textContent = isTown ? `🏘 ${m.name}` : `🗺 ${m.name}`;
+        if (titleEl) titleEl.textContent = isDng ? `⚔ ${m.name}` : (isTown ? `🏘 ${m.name}` : `🗺 ${m.name}`);
         const toggleBtn = $("btn-toggle-field-town");
-        if (toggleBtn) toggleBtn.textContent = isTown ? "🌍 フィールドへ" : "🏘 港町へ";
+        if (toggleBtn) {
+          toggleBtn.textContent = isDng ? "🚪 ダンジョン脱出" : (isTown ? "🌍 フィールドへ" : "🏘 港町へ");
+          const mainBar = $("world-primary-actions");
+          const tray = $("world-more-tray");
+          if (isDng && mainBar && toggleBtn.parentElement !== mainBar) {
+            mainBar.insertBefore(toggleBtn, $("btn-world-more"));
+          } else if (!isDng && tray && toggleBtn.parentElement !== tray) {
+            const ref = $("btn-open-town");
+            if (ref && ref.parentElement === tray) tray.insertBefore(toggleBtn, ref);
+            else tray.appendChild(toggleBtn);
+          }
+        }
         if (WARP_TOWNS.some(t => t.id === m.id)) {
           if (!Array.isArray(save.visitedTowns)) save.visitedTowns = ["town"];
           if (!save.visitedTowns.includes(m.id)) {
@@ -3878,6 +3951,11 @@
       } else if (unlockedSealNow && window.SEZULABO_STORY && window.SEZULABO_STORY.sealBrokenEvent) {
         pendingClearStory = [...window.SEZULABO_STORY.sealBrokenEvent];
       }
+      // ダンジョン最深部ボスを倒した後は、入口外のフィールドへ安全に帰還する
+      if (currentDungeonReturn) {
+        lastMapState = { ...currentDungeonReturn };
+        currentDungeonReturn = null;
+      }
     }
     checkTitles(false);
     persist();
@@ -3991,11 +4069,24 @@
     $("btn-open-town").addEventListener("click", () => { window.gameAudio.sfxConfirm(); showScreen("town"); });
     $("btn-town-back").addEventListener("click", () => { window.gameAudio.sfxConfirm(); showScreen("world"); });
 
-    // フィールド ↔ 港町 ワンタッチ切替
+    // フィールド ↔ 港町 ワンタッチ切替（ダンジョン内では脱出リレミトとして機能！）
     $("btn-toggle-field-town").addEventListener("click", () => {
       window.gameAudio.sfxConfirm();
       initMapEngine();
       if (!mapEngine) return;
+      if (mapEngine.map && mapEngine.map.type === "dq_dungeon") {
+        const ret = mapEngine.map.exitTo || currentDungeonReturn || { mapId: "field", x: 222, y: 214, dir: 0 };
+        mapEngine.openDialog({
+          speaker: "🚪 ダンジョン脱出（リレミト）",
+          lines: ["迷路ダンジョンから脱出して フィールドへ もどりますか？"],
+          confirmLabel: "外へ出る",
+          confirmCb: () => {
+            currentDungeonReturn = null;
+            mapEngine.start(ret.mapId || ret.id || "field", ret.x, ret.y, ret.dir ?? 0);
+          }
+        });
+        return;
+      }
       if (mapEngine.currentMapId !== "field") mapEngine.start("field", 222, 214, 3);
       else mapEngine.start("town");
     });
@@ -4054,7 +4145,7 @@
       card.addEventListener("click", () => {
         window.gameAudio.sfxConfirm();
         $("chapter-drawer").classList.add("hidden");
-        if (card.dataset.stage) enterStageFlow(card.dataset.stage);
+        if (card.dataset.stage) enterStageFlow(card.dataset.stage, { fromDrawer: true });
       });
     });
 

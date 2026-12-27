@@ -146,6 +146,7 @@
       // 画像ロード
       this.tilesetImg = new Image();
       this.landmarksImg = new Image();
+      this.extraLandmarksImg = new Image();
       this.interiorTilesImg = new Image();
       this.propsImg = new Image();
       this.ff6TownTilesImg = new Image();
@@ -183,6 +184,13 @@
       this.monsterIdSeq = 1;
       this.encounterGrace = 0;
 
+      // ドラクエ風迷路ダンジョン用ラン状態（スイッチ・撃破済み徘徊魔物・オートマッピング・フラッシュ演出）
+      this.openedDungeonSwitches = new Set();
+      this.defeatedDungeonMonsters = new Set();
+      this.dungeonExplored = {};
+      this.dungeonMonsters = [];
+      this.dungeonFlashTimer = 0;
+
       // フィールド時間帯（morning / evening / night）
       this.timeOfDay = "morning";
       this.timeOfDayTimer = 0;
@@ -208,8 +216,13 @@
         } catch (_) {}
       }
 
+      if (window.SEZULABO_DUNGEON_MAPS && this.data && this.data.maps) {
+        Object.assign(this.data.maps, window.SEZULABO_DUNGEON_MAPS);
+      }
+
       this.tilesetImg.src = this.data.tileset || "assets/tiles_and_ui/tileset_overworld_hd.jpg";
       this.landmarksImg.src = "assets/tiles_and_ui/overworld_landmarks_hd.png";
+      this.extraLandmarksImg.src = "assets/tiles_and_ui/overworld_towns_extra_hd.png";
       this.interiorTilesImg.src = "assets/tiles_and_ui/western_interior_tiles_hd.jpg";
       this.propsImg.src = "assets/tiles_and_ui/town_and_interior_props_hd.png";
       this.ff6TownTilesImg.src = "assets/tiles_and_ui/ff6_town_tiles_hd.jpg";
@@ -231,6 +244,7 @@
         "assets/monsters/monsters_dungeon_hd_good.png",
         "assets/monsters/monsters_nature_hd.png",
         "assets/monsters/monsters_mystic_hd.png",
+        "assets/monsters/bosses_hd.png",
         "assets/monsters/bosses_hd_good.png"
       ].forEach(src => {
         const img = new Image();
@@ -524,6 +538,78 @@
       return this.data.maps[this.currentMapId];
     }
 
+    isDungeonMap(m = this.map) {
+      return !!(m && m.type === "dq_dungeon");
+    }
+
+    /** 指定ダンジョンの1回分ラン状態（徘徊魔物撃破記録など）を初期化 */
+    resetDungeonRun(stageId) {
+      if (!stageId) return;
+      const prefix = `dng_${stageId}_`;
+      for (const k of Array.from(this.defeatedDungeonMonsters)) {
+        if (k.startsWith(prefix)) this.defeatedDungeonMonsters.delete(k);
+      }
+      for (const k of Array.from(this.openedDungeonSwitches)) {
+        if (k.startsWith(prefix)) this.openedDungeonSwitches.delete(k);
+      }
+    }
+
+    /** 封印の扉（タイル7）が対応スイッチで解放済みか判定 */
+    isDungeonGateOpen(m, x, y) {
+      if (!m || !Array.isArray(m.gates)) return false;
+      const g = m.gates.find(gt => gt.x === x && gt.y === y);
+      if (!g) return false;
+      return this.openedDungeonSwitches.has(g.switchId);
+    }
+
+    /** ダンジョン内のオートマッピング視界を解放（周囲半径3マス） */
+    revealDungeonFogAt(x, y) {
+      const m = this.map;
+      if (!this.isDungeonMap(m)) return;
+      if (!this.dungeonExplored[m.id]) this.dungeonExplored[m.id] = new Set();
+      const set = this.dungeonExplored[m.id];
+      for (let dy = -3; dy <= 3; dy++) {
+        for (let dx = -3; dx <= 3; dx++) {
+          if (dx * dx + dy * dy > 11) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx >= 0 && ny >= 0 && nx < m.width && ny < m.height) {
+            set.add(`${nx},${ny}`);
+          }
+        }
+      }
+    }
+
+    /** ダンジョン階層内の徘徊モンスターを初期化 */
+    initDungeonMonsters(m, playerX, playerY) {
+      if (!this.isDungeonMap(m)) {
+        this.dungeonMonsters = [];
+        return;
+      }
+      this.dungeonMonsters = (m.monsters || [])
+        .filter(def => !this.defeatedDungeonMonsters.has(def.key))
+        .map(def => {
+          // 復帰直後にプレイヤーと同座標ならすぐ横へずらして即連戦を防ぐ
+          let mx = def.x, my = def.y;
+          if (Math.hypot(mx - playerX, my - playerY) < 1.5) {
+            const alt = [[2, 0], [-2, 0], [0, 2], [0, -2]].find(([dx, dy]) =>
+              !this.isBlocked(mx + dx, my + dy) && Math.hypot(mx + dx - playerX, my + dy - playerY) >= 1.8
+            );
+            if (alt) { mx += alt[0]; my += alt[1]; }
+          }
+          return {
+            id: this.monsterIdSeq++,
+            ...def,
+            tx: mx, ty: my, px: mx, py: my,
+            fromX: mx, fromY: my, toX: mx, toY: my,
+            moving: false, moveProgress: 0,
+            waitTimer: 0.5 + Math.random() * 1.0,
+            alert: false,
+            phase: Math.random() * Math.PI * 2
+          };
+        });
+    }
+
     async start(mapId, spawnX, spawnY, dir) {
       await this.dataReady;
       if (mapId && this.data.maps[mapId]) {
@@ -556,6 +642,12 @@
         // 再開直後に隣接モンスターと即衝突しないよう微調整
         this.fieldMonsters = this.fieldMonsters.filter(fm => Math.hypot(fm.tx - sx, fm.ty - sy) >= 2.5);
         this.syncFieldMonsters();
+      }
+      if (this.isDungeonMap(m)) {
+        this.initDungeonMonsters(m, sx, sy);
+        this.revealDungeonFogAt(sx, sy);
+      } else {
+        this.dungeonMonsters = [];
       }
 
       this.keys = {};
@@ -680,6 +772,10 @@
       }
       if (this.currentMapId === "field" && !this.ship && this.hasShipUnlocked() && this.shipPos && x === this.shipPos.x && y === this.shipPos.y) {
         return false;
+      }
+      if (this.isDungeonMap(m)) {
+        if (tile === 7 && this.isDungeonGateOpen(m, x, y)) return false;
+        if (m.boss && m.boss.x === x && m.boss.y === y) return true;
       }
       if ((m.blockedTiles || []).includes(tile)) return true;
       if (this.getActiveNpcs(m).some(n => n.x === x && n.y === y)) return true;
@@ -870,6 +966,40 @@
         }
         return true;
       }
+      // ドラクエ風ダンジョンのギミック（ボス・封印の扉・音叉スイッチ・回復の泉）
+      if (this.isDungeonMap(m)) {
+        if (m.boss && m.boss.x === x && m.boss.y === y) {
+          if (window.gameAudio) window.gameAudio.sfxConfirm();
+          this.openDialog({
+            speaker: `👑 ボス：${m.boss.name}`,
+            lines: [m.boss.prompt || `${m.boss.name} が 待ちかまえている！ 決戦に挑むか？`],
+            confirmLabel: "⚔ ボスに挑む！",
+            confirmCb: () => {
+              if (this.cb.onDungeonBossBattle) this.cb.onDungeonBossBattle(m.boss.stageId);
+            }
+          });
+          return true;
+        }
+        const gate = (m.gates || []).find(g => g.x === x && g.y === y);
+        if (gate && !this.isDungeonGateOpen(m, x, y)) {
+          if (window.gameAudio) window.gameAudio.sfxWrong();
+          this.openDialog({
+            speaker: gate.label || "🚪 封印の扉",
+            lines: [gate.lockedMsg || "かたく閉ざされた『封印の扉』だ！ このフロアのどこかにある『🔘 音叉スイッチ』を探して鳴らそう！"]
+          });
+          return true;
+        }
+        const sw = (m.switches || []).find(s => s.x === x && s.y === y);
+        if (sw) {
+          this.activateDungeonSwitch(sw);
+          return true;
+        }
+        const hs = (m.healSprings || []).find(h => h.x === x && h.y === y);
+        if (hs) {
+          this.useDungeonHealSpring(hs);
+          return true;
+        }
+      }
       // 街や室内オブジェを調べる
       const prop = (m.props || []).find(p => p.x === x && p.y === y && p.desc)
         || (m.ff6Props || []).find(p => p.x === x && p.y === y && p.desc);
@@ -921,6 +1051,22 @@
 
     checkStepTrigger(x, y, force = false) {
       if (!force && this.cb.onStep) this.cb.onStep();
+      // ドラクエ風ダンジョンの踏破ギミック（スイッチ・回復の泉）
+      if (this.isDungeonMap(this.map)) {
+        const sw = (this.map.switches || []).find(s => s.x === x && s.y === y);
+        if (sw && !this.openedDungeonSwitches.has(sw.id)) {
+          this.tapTarget = null; this.keys = {}; this.padDir = null;
+          this.activateDungeonSwitch(sw);
+          return;
+        }
+        const hs = (this.map.healSprings || []).find(h => h.x === x && h.y === y);
+        if (hs && (force || this.lastTriggerKey !== `heal:${this.currentMapId}:${x},${y}`)) {
+          this.lastTriggerKey = `heal:${this.currentMapId}:${x},${y}`;
+          this.tapTarget = null; this.keys = {}; this.padDir = null;
+          this.useDungeonHealSpring(hs);
+          return;
+        }
+      }
       // フィールドのキラキラ採取（踏むと自動獲得）
       if (this.currentMapId === "field" && Array.isArray(this.map.sparkles)) {
         const sp = this.map.sparkles.find(s => s.x === x && s.y === y);
@@ -1035,6 +1181,26 @@
         if (this.cb.onOpenTownTab) this.cb.onOpenTownTab(lm.tab);
         return;
       }
+      if (lm.action === "dungeon_stairs") {
+        if (window.gameAudio) window.gameAudio.sfxConfirm();
+        if (lm.targetMap && this.data.maps[lm.targetMap]) {
+          this.start(lm.targetMap, lm.targetX, lm.targetY, lm.targetDir ?? 3);
+        }
+        return;
+      }
+      if (lm.action === "exit_dungeon") {
+        if (window.gameAudio) window.gameAudio.sfxConfirm();
+        this.openDialog({
+          speaker: "▲ ダンジョンの入口",
+          lines: ["ダンジョンから出て フィールドへ もどりますか？"],
+          confirmLabel: "外へ出る",
+          confirmCb: () => {
+            const ret = lm.exitTo || this.map.exitTo || { mapId: "field", x: 222, y: 214, dir: 0 };
+            this.start(ret.mapId || "field", ret.x, ret.y, ret.dir ?? 0);
+          }
+        });
+        return;
+      }
       if (lm.action === "stage") {
         if (window.gameAudio) window.gameAudio.sfxConfirm();
         this.openDialog({
@@ -1047,6 +1213,34 @@
           }
         });
       }
+    }
+
+    /** 音叉スイッチ起動（封印の扉を解除） */
+    activateDungeonSwitch(sw) {
+      if (this.openedDungeonSwitches.has(sw.id)) {
+        this.openDialog({
+          speaker: sw.label || "🔘 音叉スイッチ",
+          lines: ["音叉スイッチは すでに澄んだ光を放っている！ 封印の扉は開かれているぞ！"]
+        });
+        return;
+      }
+      this.openedDungeonSwitches.add(sw.id);
+      this.dungeonFlashTimer = 0.65;
+      if (window.gameAudio) window.gameAudio.sfxFanfare();
+      this.openDialog({
+        speaker: sw.label || "🔘 音叉スイッチ",
+        lines: [sw.message || "キーン……！ 美しい音色が迷宮に響きわたり、遠くの『封印の扉』が開いた！"]
+      });
+    }
+
+    /** ダンジョン内の回復の泉で全回復 */
+    useDungeonHealSpring(hs) {
+      if (window.gameAudio) window.gameAudio.sfxHeal();
+      if (this.cb.onDungeonHealSpring) this.cb.onDungeonHealSpring();
+      this.openDialog({
+        speaker: hs.label || "💧 回復の泉",
+        lines: ["澄んだ泉の水で 疲れがすーっと癒やされた！ パーティ全員の HP・MP が まんたんになった！"]
+      });
     }
 
     openScript(scriptLines, onFinish) {
@@ -1072,7 +1266,9 @@
         idx: 0,
         onFinish: cfg.onFinish || null,
         confirmLabel: cfg.confirmLabel || "はい",
-        confirmCb: cfg.confirmCb || null
+        confirmCb: cfg.confirmCb || null,
+        altLabel: cfg.altLabel || "",
+        altCb: cfg.altCb || null
       };
       this.renderDialogDOM();
     }
@@ -1200,11 +1396,24 @@
           this.closeDialog();
           fn();
         };
+        actions.appendChild(yesBtn);
+        if (this.dialog.altCb) {
+          const altBtn = document.createElement("button");
+          altBtn.className = "btn-small ff6-dlg-btn";
+          altBtn.style.borderColor = "#38bdf8";
+          altBtn.style.color = "#bae6fd";
+          altBtn.textContent = this.dialog.altLabel || "べつの行動";
+          altBtn.onclick = () => {
+            const fn = this.dialog.altCb;
+            this.closeDialog();
+            fn();
+          };
+          actions.appendChild(altBtn);
+        }
         const noBtn = document.createElement("button");
         noBtn.className = "btn-small ff6-dlg-btn";
         noBtn.textContent = "やめる";
         noBtn.onclick = () => this.closeDialog();
-        actions.appendChild(yesBtn);
         actions.appendChild(noBtn);
       } else {
         const nextBtn = document.createElement("button");
@@ -1391,6 +1600,85 @@
       }
     }
 
+    /** ダンジョン内の徘徊モンスターAI（通路をパトロールし、近づくと追跡！） */
+    updateDungeonMonsters(dt) {
+      const m = this.map;
+      if (!this.isDungeonMap(m) || this.dungeonMonsters.length === 0) return;
+      if (this.encounterGrace > 0) this.encounterGrace = Math.max(0, this.encounterGrace - dt);
+      const p = this.player;
+      const canStepMob = (nx, ny) => {
+        if (nx <= 0 || ny <= 0 || nx >= m.width - 1 || ny >= m.height - 1) return false;
+        const tid = this.getTile(m, nx, ny);
+        if (tid === 1 || tid === 3 || tid === 5 || tid === 7) return false;
+        if (m.boss && Math.abs(m.boss.x - nx) <= 2 && Math.abs(m.boss.y - ny) <= 1) return false;
+        if ((m.landmarks || []).some(l => l.x === nx && l.y === ny)) return false;
+        if ((m.chests || []).some(c => c.x === nx && c.y === ny)) return false;
+        if ((m.healSprings || []).some(h => h.x === nx && h.y === ny)) return false;
+        return true;
+      };
+      for (let i = 0; i < this.dungeonMonsters.length; i++) {
+        const dm = this.dungeonMonsters[i];
+        const dist = Math.hypot(dm.px - p.px, dm.py - p.py);
+        dm.alert = this.encounterGrace <= 0 && dist <= 3.8;
+        if (dm.moving) {
+          const spd = dm.alert ? 2.6 : 1.5;
+          dm.moveProgress += dt * spd;
+          if (dm.moveProgress >= 1) {
+            dm.tx = dm.px = dm.toX;
+            dm.ty = dm.py = dm.toY;
+            dm.moving = false;
+            dm.moveProgress = 0;
+            dm.waitTimer = dm.alert ? 0.22 : (0.7 + Math.random() * 1.1);
+          } else {
+            dm.px = dm.fromX + (dm.toX - dm.fromX) * dm.moveProgress;
+            dm.py = dm.fromY + (dm.toY - dm.fromY) * dm.moveProgress;
+          }
+        } else {
+          dm.waitTimer -= dt;
+          if (dm.waitTimer <= 0) {
+            let chosenDir = null;
+            if (dm.alert) {
+              const dx = p.tx - dm.tx;
+              const dy = p.ty - dm.ty;
+              const prefs = Math.abs(dx) >= Math.abs(dy)
+                ? [dx > 0 ? 2 : (dx < 0 ? 1 : null), dy > 0 ? 0 : (dy < 0 ? 3 : null)]
+                : [dy > 0 ? 0 : (dy < 0 ? 3 : null), dx > 0 ? 2 : (dx < 0 ? 1 : null)];
+              for (const d of prefs) {
+                if (d === null) continue;
+                const [nx, ny] = this.stepCoord(dm.tx, dm.ty, d);
+                if (canStepMob(nx, ny)) { chosenDir = d; break; }
+              }
+            } else {
+              const dirs = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+              for (const d of dirs) {
+                const [nx, ny] = this.stepCoord(dm.tx, dm.ty, d);
+                if (canStepMob(nx, ny)) { chosenDir = d; break; }
+              }
+            }
+            if (chosenDir !== null) {
+              const [nx, ny] = this.stepCoord(dm.tx, dm.ty, chosenDir);
+              dm.fromX = dm.tx; dm.fromY = dm.ty;
+              dm.toX = nx; dm.toY = ny;
+              dm.moving = true; dm.moveProgress = 0;
+            } else {
+              dm.waitTimer = 0.8;
+            }
+          }
+        }
+        if (this.encounterGrace <= 0 && !this.dialog && Math.hypot(dm.px - p.px, dm.py - p.py) < 0.62) {
+          this.dungeonMonsters.splice(i, 1);
+          if (dm.key) this.defeatedDungeonMonsters.add(dm.key);
+          this.tapTarget = null;
+          this.keys = {};
+          this.padDir = null;
+          this.encounterGrace = 3.0;
+          if (window.gameAudio) window.gameAudio.sfxBreak();
+          if (this.cb.onSymbolEncounter) this.cb.onSymbolEncounter(dm);
+          return;
+        }
+      }
+    }
+
     getTownVisitors() {
       if (this.currentMapId === "field" || !this.cb.getTownRedeemedVisitors) return [];
       return this.cb.getTownRedeemedVisitors(this.currentMapId) || [];
@@ -1460,6 +1748,7 @@
           p.moveProgress = 0;
           p.walkFrame = 0;
           if (this.currentMapId === "field") this.revealFogAt(p.tx, p.ty);
+          if (this.isDungeonMap(this.map)) this.revealDungeonFogAt(p.tx, p.ty);
           if (isFlying) {
             this.airshipPos = { x: p.tx, y: p.ty, dir: p.dir };
             this.notifyContinent();
@@ -1539,12 +1828,27 @@
             p.moving = true;
             p.moveProgress = 0;
             p.stepToggle = 1 - p.stepToggle;
+          } else if (this.isDungeonMap(this.map)) {
+            // ダンジョン内のボスや封印の扉へぶつかったら自動で調べる
+            const isBossBump = this.map.boss && this.map.boss.x === nx && this.map.boss.y === ny;
+            const isLockedGate = this.getTile(this.map, nx, ny) === 7 && !this.isDungeonGateOpen(this.map, nx, ny);
+            if (isBossBump || isLockedGate) {
+              this.keys = {};
+              this.padDir = null;
+              this.tapTarget = null;
+              this.tryInteractAt(nx, ny);
+            }
           }
         }
       }
 
+      if (this.dungeonFlashTimer > 0) {
+        this.dungeonFlashTimer = Math.max(0, this.dungeonFlashTimer - dt);
+      }
+
       if (!this.dialog) {
         this.updateFieldMonsters(dt);
+        this.updateDungeonMonsters(dt);
       }
     }
 
@@ -1579,6 +1883,24 @@
       return true;
     }
 
+    /** 地形に自然に馴染む新規ワールドマップ用ランドマーク（3列×2行・水なし）を描画 */
+    drawExtraLandmarkSprite(ctx, cellIdx, dx, dy, dw, dh, shadow = true) {
+      if (!this.extraLandmarksImg.complete || this.extraLandmarksImg.naturalWidth === 0) return false;
+      const cw = this.extraLandmarksImg.naturalWidth / 3;
+      const ch = this.extraLandmarksImg.naturalHeight / 2;
+      const sc = cellIdx % 3;
+      const sr = Math.floor(cellIdx / 3);
+      ctx.save();
+      if (shadow) {
+        ctx.shadowColor = "rgba(4, 10, 26, 0.52)";
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 6;
+      }
+      ctx.drawImage(this.extraLandmarksImg, sc * cw, sr * ch, cw, ch, dx, dy, dw, dh);
+      ctx.restore();
+      return true;
+    }
+
     render() {
       const ctx = this.ctx;
       const w = this.viewW;
@@ -1589,7 +1911,20 @@
 
       const isInterior = m.type === "interior";
       const isFF6Town = m.type === "ff6_town";
-      ctx.fillStyle = isInterior ? "#16111b" : (isFF6Town ? "#143d1f" : "#0b2244");
+      const isDQDungeon = m.type === "dq_dungeon";
+      const DUNGEON_THEMES = {
+        meadow_ruin:     { bg: "#121610", floor: "#968c72", floorAlt: "#8a8067", mortar: "#6b624d", wallTop: "#1f261c", wallFace: "#4d5943", wallEdge: "#84996e", carpet: "#a16207", carpetTrim: "#fde047", hazard: "#0e7490", hazardGlow: "#67e8f9", rune: "#bef264" },
+        crystal_forest:  { bg: "#09140e", floor: "#788f68", floorAlt: "#6d835e", mortar: "#4f6344", wallTop: "#0e2116", wallFace: "#1e4a2f", wallEdge: "#4ade80", carpet: "#6d3b8a", carpetTrim: "#d8b4fe", hazard: "#065f46", hazardGlow: "#34d399", rune: "#c4b5fd" },
+        sea_cavern:      { bg: "#09131d", floor: "#6f8da3", floorAlt: "#648196", mortar: "#486073", wallTop: "#101e2e", wallFace: "#244363", wallEdge: "#60a5fa", carpet: "#1d6587", carpetTrim: "#7dd3fc", hazard: "#0284c7", hazardGlow: "#bae6fd", rune: "#38bdf8" },
+        ancient_dock:    { bg: "#111318", floor: "#868b96", floorAlt: "#7a7f8a", mortar: "#565a63", wallTop: "#1c1f26", wallFace: "#594f40", wallEdge: "#f59e0b", carpet: "#784c20", carpetTrim: "#fbbf24", hazard: "#0c4a6e", hazardGlow: "#38bdf8", rune: "#fbbf24" },
+        sky_sanctuary:   { bg: "#142033", floor: "#dbe4f0", floorAlt: "#cdd8e8", mortar: "#94a3b8", wallTop: "#2c3a4f", wallFace: "#64748b", wallEdge: "#fde68a", carpet: "#2563eb", carpetTrim: "#facc15", hazard: "#38bdf8", hazardGlow: "#ffffff", rune: "#fde047" },
+        ice_coral:       { bg: "#0b1626", floor: "#8cb4cf", floorAlt: "#7fa7c2", mortar: "#5b8099", wallTop: "#132945", wallFace: "#2b6ca3", wallEdge: "#bae6fd", carpet: "#be4d76", carpetTrim: "#fbcfe8", hazard: "#0ea5e9", hazardGlow: "#e0f2fe", rune: "#67e8f9" },
+        memory_vault:    { bg: "#170f0b", floor: "#9e8166", floorAlt: "#91755b", mortar: "#6b543f", wallTop: "#24140d", wallFace: "#59301c", wallEdge: "#d4a446", carpet: "#991b1b", carpetTrim: "#facc15", hazard: "#2d1a38", hazardGlow: "#c084fc", rune: "#fde047" },
+        crystal_citadel: { bg: "#0f091c", floor: "#786999", floorAlt: "#6d5f8c", mortar: "#4e4269", wallTop: "#170d2b", wallFace: "#442c73", wallEdge: "#c084fc", carpet: "#7e22ce", carpetTrim: "#fde047", hazard: "#312e81", hazardGlow: "#a855f7", rune: "#f0abfc" },
+        lava_forge:      { bg: "#170b09", floor: "#806e67", floorAlt: "#73625c", mortar: "#52443f", wallTop: "#1f1412", wallFace: "#59372e", wallEdge: "#fb923c", carpet: "#9a3412", carpetTrim: "#facc15", hazard: "#dc2626", hazardGlow: "#fde047", rune: "#fb923c" }
+      };
+      const dTheme = isDQDungeon ? (DUNGEON_THEMES[m.dungeonTheme] || DUNGEON_THEMES.meadow_ruin) : null;
+      ctx.fillStyle = isDQDungeon ? dTheme.bg : (isInterior ? "#16111b" : (isFF6Town ? "#143d1f" : "#0b2244"));
       ctx.fillRect(0, 0, w, h);
 
       const hasTiles = this.tilesetImg.complete && this.tilesetImg.naturalWidth > 0;
@@ -1617,7 +1952,127 @@
           const tid = this.getTile(m, c, r);
           const dx = c * ts - cam.x;
           const dy = r * ts - cam.y;
-          if (isInterior) {
+          if (isDQDungeon) {
+            const isGateOpen = tid === 7 && this.isDungeonGateOpen(m, c, r);
+            const effTid = isGateOpen ? 2 : tid;
+            const hsh = ((c * 374761393) ^ (r * 668265263)) >>> 0;
+            if (effTid === 1) {
+              // ドラクエ風 2.5D石壁：下に通路があれば立体壁面を描画！
+              const below = r < m.height - 1 ? this.getTile(m, c, r + 1) : 1;
+              const hasFace = below !== 1 && below !== 3;
+              ctx.fillStyle = dTheme.wallTop;
+              ctx.fillRect(dx, dy, ts + 0.5, ts + 0.5);
+              // 上面の石ブロック模様
+              ctx.strokeStyle = "rgba(0,0,0,0.28)";
+              ctx.lineWidth = 1;
+              ctx.strokeRect(dx + 1, dy + 1, ts - 2, ts - 2);
+              if (hasFace) {
+                const faceH = Math.round(ts * 0.58);
+                const faceY = dy + ts - faceH;
+                ctx.fillStyle = dTheme.wallFace;
+                ctx.fillRect(dx, faceY, ts + 0.5, faceH + 0.5);
+                // レンガ／本棚／氷柱ディテール
+                if (m.dungeonTheme === "memory_vault") {
+                  // 古文書迷宮の本棚風ディテール
+                  ctx.fillStyle = "#3b1f12";
+                  ctx.fillRect(dx + 2, faceY + 3, ts - 4, faceH - 6);
+                  const bookCols = ["#dc2626", "#2563eb", "#16a34a", "#eab308", "#9333ea"];
+                  for (let bi = 0; bi < 6; bi++) {
+                    ctx.fillStyle = bookCols[(hsh + bi) % bookCols.length];
+                    ctx.fillRect(dx + 4 + bi * 6, faceY + 5, 4.5, faceH - 10);
+                  }
+                } else {
+                  ctx.fillStyle = "rgba(0,0,0,0.24)";
+                  ctx.fillRect(dx, faceY + Math.floor(faceH / 2), ts + 0.5, 2);
+                  ctx.fillRect(dx + Math.floor(ts / 2) + ((r % 2) * 8 - 4), faceY, 2, Math.floor(faceH / 2));
+                  ctx.fillRect(dx + Math.floor(ts / 4), faceY + Math.floor(faceH / 2), 2, Math.ceil(faceH / 2));
+                }
+                // 上縁ハイライト＆下縁影
+                ctx.fillStyle = dTheme.wallEdge;
+                ctx.fillRect(dx, faceY, ts + 0.5, 3);
+                ctx.fillStyle = "rgba(0,0,0,0.45)";
+                ctx.fillRect(dx, dy + ts - 3, ts + 0.5, 3);
+              } else {
+                // 壁上端の縁取りハイライト
+                const upOpen = r > 0 && this.getTile(m, c, r - 1) !== 1;
+                const ltOpen = c > 0 && this.getTile(m, c - 1, r) !== 1;
+                const rtOpen = c < m.width - 1 && this.getTile(m, c + 1, r) !== 1;
+                ctx.fillStyle = "rgba(255,255,255,0.08)";
+                if (upOpen) ctx.fillRect(dx, dy, ts + 0.5, 3);
+                if (ltOpen) ctx.fillRect(dx, dy, 3, ts + 0.5);
+                if (rtOpen) ctx.fillRect(dx + ts - 3, dy, 3, ts + 0.5);
+              }
+            } else if (effTid === 3) {
+              // 地下河川・溶岩・星空の奈落
+              ctx.fillStyle = dTheme.hazard;
+              ctx.fillRect(dx, dy, ts + 0.5, ts + 0.5);
+              const shimmer = 0.22 + 0.22 * Math.sin(this.time * 3.2 + c * 0.9 + r * 0.7);
+              ctx.fillStyle = dTheme.hazardGlow;
+              ctx.globalAlpha = shimmer;
+              ctx.fillRect(dx + 6 + (hsh % 10), dy + 10 + ((hsh >> 3) % 14), ts * 0.45, 3);
+              ctx.fillRect(dx + 10 + ((hsh >> 5) % 8), dy + 26 + ((hsh >> 7) % 10), ts * 0.35, 2.5);
+              ctx.globalAlpha = 1;
+              ctx.strokeStyle = "rgba(0,0,0,0.38)";
+              ctx.lineWidth = 2;
+              ctx.strokeRect(dx + 1, dy + 1, ts - 2, ts - 2);
+            } else if (effTid === 7) {
+              // 封印の扉（施錠中：鉄格子＋輝く結晶ロック）
+              ctx.fillStyle = dTheme.floor;
+              ctx.fillRect(dx, dy, ts + 0.5, ts + 0.5);
+              ctx.fillStyle = "#334155";
+              ctx.fillRect(dx + 2, dy + 2, ts - 4, ts - 4);
+              ctx.strokeStyle = "#facc15";
+              ctx.lineWidth = 2.5;
+              ctx.strokeRect(dx + 3, dy + 3, ts - 6, ts - 6);
+              for (let gx = dx + 10; gx < dx + ts - 8; gx += 8) {
+                ctx.fillStyle = "#94a3b8";
+                ctx.fillRect(gx, dy + 5, 3, ts - 10);
+              }
+              const lockGlow = 0.65 + 0.35 * Math.sin(this.time * 4.5);
+              ctx.fillStyle = `rgba(250, 204, 21, ${lockGlow})`;
+              ctx.beginPath();
+              ctx.arc(dx + ts / 2, dy + ts / 2, 7, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = "#0f172a";
+              ctx.fillRect(dx + ts / 2 - 2, dy + ts / 2 - 2, 4, 6);
+            } else {
+              // 通行可能な床(0)・絨毯(2)・橋(4)・魔法陣(6)
+              ctx.fillStyle = (c + r) % 2 === 0 ? dTheme.floor : dTheme.floorAlt;
+              ctx.fillRect(dx, dy, ts + 0.5, ts + 0.5);
+              ctx.strokeStyle = dTheme.mortar;
+              ctx.lineWidth = 1;
+              ctx.strokeRect(dx + 0.5, dy + 0.5, ts - 1, ts - 1);
+              if (effTid === 2) {
+                ctx.fillStyle = dTheme.carpet;
+                ctx.fillRect(dx + 3, dy + 3, ts - 6, ts - 6);
+                ctx.strokeStyle = dTheme.carpetTrim;
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(dx + 4, dy + 4, ts - 8, ts - 8);
+              } else if (effTid === 6) {
+                const rg = 0.45 + 0.35 * Math.sin(this.time * 3.8 + c + r);
+                ctx.save();
+                ctx.strokeStyle = dTheme.rune;
+                ctx.globalAlpha = rg;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(dx + ts / 2, dy + ts / 2, ts * 0.36, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(dx + ts / 2, dy + ts / 2, ts * 0.20, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+              } else if (hsh % 7 === 0) {
+                // 石床の細かな質感・苔・小石
+                ctx.fillStyle = "rgba(0,0,0,0.14)";
+                ctx.fillRect(dx + 8 + (hsh % 18), dy + 10 + ((hsh >> 4) % 18), 5, 3);
+              }
+              // 上の壁からの落ち影（立体感！）
+              if (r > 0 && this.getTile(m, c, r - 1) === 1) {
+                ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+                ctx.fillRect(dx, dy, ts + 0.5, 8);
+              }
+            }
+          } else if (isInterior) {
             const itid = Math.max(0, Math.min(3, tid));
             if (itid === 1) {
               // 絨毯オートタイル：内側はシームレスな深紅ベルベット、外周のみ金縁トリム！
@@ -2072,7 +2527,7 @@
             });
           });
         }
-      } else if (this.currentMapId !== "field" && !isInterior) {
+      } else if (this.currentMapId !== "field" && !isInterior && !isDQDungeon) {
         const houses = [[2, 2], [17, 2], [4, 8], [17, 8]];
         houses.forEach(([hx, hy]) => {
           const x = hx * ts - cam.x - ts * 0.15;
@@ -2125,20 +2580,192 @@
         });
       }
 
-      // 3. フィールドの立体ミニチュア・ランドマーク＆光の輪（ロケーション別適正アイコン）
+      // 2.6 ドラクエ風ダンジョンの立体要素（壁松明・音叉スイッチ・回復の泉・階段・徘徊魔物・ボス）
+      if (isDQDungeon) {
+        // 壁の松明（ゆらめく炎＋温かな光輪）
+        (m.torches || []).forEach(tc => {
+          const tx = tc.x * ts - cam.x + ts / 2;
+          const ty = tc.y * ts - cam.y + ts * 0.62;
+          if (tx < -ts * 2 || ty < -ts * 2 || tx > w + ts * 2 || ty > h + ts * 2) return;
+          const flick = 0.26 + 0.09 * Math.sin(this.time * 7.2 + tc.x * 1.7 + tc.y);
+          addSortable(tc.y + 0.96, 2, () => {
+            const grd = ctx.createRadialGradient(tx, ty - 4, 2, tx, ty - 4, ts * 1.75);
+            grd.addColorStop(0, `rgba(255, 214, 110, ${flick})`);
+            grd.addColorStop(1, "rgba(255, 160, 60, 0)");
+            ctx.fillStyle = grd;
+            ctx.beginPath();
+            ctx.arc(tx, ty - 4, ts * 1.75, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#5c3b1e";
+            ctx.fillRect(tx - 2.5, ty - 2, 5, 10);
+            ctx.fillStyle = "#fb923c";
+            ctx.beginPath();
+            ctx.arc(tx, ty - 5, 4.8 + Math.sin(this.time * 12 + tc.x) * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#fef08a";
+            ctx.beginPath();
+            ctx.arc(tx, ty - 6, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        });
+
+        // 音叉スイッチ（未起動は金色点滅、起動後はエメラルド輝き）
+        (m.switches || []).forEach(sw => {
+          const sx = sw.x * ts - cam.x + ts / 2;
+          const sy = sw.y * ts - cam.y + ts / 2;
+          if (sx < -ts * 2 || sy < -ts * 2 || sx > w + ts * 2 || sy > h + ts * 2) return;
+          const active = this.openedDungeonSwitches.has(sw.id);
+          const pulse = 0.6 + 0.4 * Math.sin(this.time * 5.2);
+          addSortable(sw.y + 0.72, 2, () => {
+            ctx.fillStyle = "#334155";
+            ctx.beginPath();
+            ctx.ellipse(sx, sy + 6, ts * 0.34, ts * 0.18, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = active ? "#34d399" : `rgba(250, 204, 21, ${pulse})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy - 2, ts * 0.22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          });
+          topLabels.push({ cx: sx, y: sy - 22, text: active ? "✓ 解除済スイッチ" : "🔘 音叉スイッチ", color: active ? "#047857" : "#b45309" });
+        });
+
+        // 回復の泉（キラキラ湧き水）
+        (m.healSprings || []).forEach(hs => {
+          const hx = hs.x * ts - cam.x + ts / 2;
+          const hy = hs.y * ts - cam.y + ts / 2;
+          if (hx < -ts * 2 || hy < -ts * 2 || hx > w + ts * 2 || hy > h + ts * 2) return;
+          const ripple = 0.55 + 0.45 * Math.sin(this.time * 4.2);
+          addSortable(hs.y + 0.70, 2, () => {
+            const grd = ctx.createRadialGradient(hx, hy, 3, hx, hy, ts * 0.85);
+            grd.addColorStop(0, "rgba(103, 232, 249, 0.48)");
+            grd.addColorStop(1, "rgba(56, 189, 248, 0)");
+            ctx.fillStyle = grd;
+            ctx.beginPath();
+            ctx.arc(hx, hy, ts * 0.85, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#0ea5e9";
+            ctx.beginPath();
+            ctx.ellipse(hx, hy + 4, ts * 0.38, ts * 0.24, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = `rgba(224, 242, 254, ${ripple})`;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          });
+          topLabels.push({ cx: hx, y: hy - 20, text: "💧 回復の泉", color: "#0369a1" });
+        });
+
+        // ダンジョン徘徊モンスター（シンボルエンカウント）
+        this.dungeonMonsters.forEach(dm => {
+          const mx = dm.px * ts - cam.x;
+          const my = dm.py * ts - cam.y;
+          if (mx < -ts * 2 || my < -ts * 2 || mx > w + ts * 2 || my > h + ts * 2) return;
+          const hop = Math.abs(Math.sin(this.time * (dm.alert ? 9.0 : 4.5) + dm.phase)) * (dm.alert ? 6 : 3.5);
+          addSortable(dm.py + 0.94, 3, () => {
+            ctx.fillStyle = "rgba(0,0,0,0.42)";
+            ctx.beginPath();
+            ctx.ellipse(mx + ts / 2, my + ts - 6, ts * 0.34, ts * 0.13, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (dm.alert) {
+              ctx.strokeStyle = "rgba(239, 68, 68, 0.9)";
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.ellipse(mx + ts / 2, my + ts - 6, ts * 0.44, ts * 0.18, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            const mImg = this.monsterImgs[dm.sheet];
+            if (mImg && mImg.complete && mImg.naturalWidth > 0) {
+              const cw = mImg.naturalWidth / 2;
+              const ch = mImg.naturalHeight / 2;
+              const sc = dm.idx % 2;
+              const sr = Math.floor(dm.idx / 2);
+              const sz = ts * 1.14;
+              ctx.drawImage(mImg, sc * cw, sr * ch, cw, ch, mx + (ts - sz) / 2, my + ts - sz - 4 - hop, sz, sz);
+            } else {
+              ctx.fillStyle = "#ef4444";
+              ctx.beginPath();
+              ctx.arc(mx + ts / 2, my + ts / 2 - hop, ts * 0.32, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          });
+          if (dm.alert) {
+            topLabels.push({ cx: mx + ts / 2, y: my - 12 - hop, text: "！", color: "#dc2626" });
+          }
+        });
+
+        // 最深部のボス待機シンボル（大迫力オーラ付き！）
+        if (m.boss) {
+          const b = m.boss;
+          const bx = b.x * ts - cam.x;
+          const by = b.y * ts - cam.y;
+          if (bx > -ts * 3 && by > -ts * 3 && bx < w + ts * 3 && by < h + ts * 3) {
+            const bob = Math.sin(this.time * 3.0) * 4;
+            const aura = 0.36 + 0.24 * Math.sin(this.time * 4.2);
+            addSortable(b.y + 0.96, 3, () => {
+              const grd = ctx.createRadialGradient(bx + ts / 2, by + ts / 2, 6, bx + ts / 2, by + ts / 2, ts * 1.35);
+              grd.addColorStop(0, `rgba(250, 204, 21, ${aura})`);
+              grd.addColorStop(0.55, `rgba(239, 68, 68, ${aura * 0.7})`);
+              grd.addColorStop(1, "rgba(239, 68, 68, 0)");
+              ctx.fillStyle = grd;
+              ctx.beginPath();
+              ctx.arc(bx + ts / 2, by + ts / 2, ts * 1.35, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = "rgba(0,0,0,0.48)";
+              ctx.beginPath();
+              ctx.ellipse(bx + ts / 2, by + ts - 4, ts * 0.56, ts * 0.20, 0, 0, Math.PI * 2);
+              ctx.fill();
+              const bImg = this.monsterImgs[b.sheet];
+              if (bImg && bImg.complete && bImg.naturalWidth > 0) {
+                const cw = bImg.naturalWidth / 2;
+                const ch = bImg.naturalHeight / 2;
+                const sc = b.idx % 2;
+                const sr = Math.floor(b.idx / 2);
+                const sz = ts * 1.85;
+                ctx.drawImage(bImg, sc * cw, sr * ch, cw, ch, bx + (ts - sz) / 2, by + ts - sz - 4 + bob, sz, sz);
+              }
+            });
+            topLabels.push({ cx: bx + ts / 2, y: by - ts * 0.95 + bob, text: `👑 ボス：${b.name}`, color: "#991b1b" });
+          }
+        }
+      }
+
+      // 3. フィールドの立体ミニチュア・ランドマーク＆光の輪（地形に一致する水なし新アイコン対応）
       const cleared = this.cb.getCleared ? this.cb.getCleared() : [];
+      // sheet:"extra" = overworld_towns_extra_hd.png (0:港町水なし 1:森の宿場町 2:雪山温泉村 3:岩山洞窟 4:氷晶洞窟 5:古代飛空艇ドック)
+      // sheet:"base"  = overworld_landmarks_hd.png (1:風車小屋 2:クリスタル遺跡 3:海辺洞窟 4:天空神殿 5:大聖堂)
       const FIELD_ICON_MAP = {
-        // 港町3か所は港町(0)、森・山・雪・旧村は赤い屋根の村(6)、浮遊都市アリアは天空神殿(4)
-        town_entry: 0, town_sea_entry: 0, town_coral_entry: 0,
-        town_forest_entry: 6, town_mountain_entry: 6, town_snow_entry: 6, town_old_entry: 6,
-        town_sky_entry: 4,
-        meadow: 1, forest: 2, sea: 3, dock: 4, sky: 4,
-        ice_coral: 3, memory_vault: 2, citadel: 5, hidden_fork: 3, hidden_dojo: 5
+        town_entry: { sheet: "extra", idx: 0 },
+        town_sea_entry: { sheet: "extra", idx: 0 },
+        town_coral_entry: { sheet: "extra", idx: 0 },
+        town_forest_entry: { sheet: "extra", idx: 1 },
+        town_old_entry: { sheet: "extra", idx: 1 },
+        town_mountain_entry: { sheet: "extra", idx: 2 },
+        town_snow_entry: { sheet: "extra", idx: 2 },
+        town_sky_entry: { sheet: "base", idx: 4 },
+        meadow: { sheet: "base", idx: 1 },
+        forest: { sheet: "base", idx: 2 },
+        sea: { sheet: "base", idx: 3 },
+        dock: { sheet: "extra", idx: 5 },
+        sky: { sheet: "base", idx: 4 },
+        ice_coral: { sheet: "extra", idx: 4 },
+        memory_vault: { sheet: "base", idx: 2 },
+        citadel: { sheet: "base", idx: 5 },
+        hidden_fork: { sheet: "base", idx: 2 },
+        hidden_dojo: { sheet: "base", idx: 5 }
       };
       const SUBDUNGEON_ICON_MAP = {
-        sq_dng_wind: 3, sq_dng_forge: 3, sq_dng_ice: 3, sq_dng_dragon: 3,
-        sq_dng_cloud: 4, sq_dng_coral: 5,
-        sq_dng_mush: 2, sq_dng_star: 2, sq_dng_ship: 2, sq_dng_archive: 2,
+        sq_dng_wind: { sheet: "extra", idx: 3 },
+        sq_dng_forge: { sheet: "extra", idx: 3 },
+        sq_dng_dragon: { sheet: "extra", idx: 3 },
+        sq_dng_ice: { sheet: "extra", idx: 4 },
+        sq_dng_cloud: { sheet: "base", idx: 4 },
+        sq_dng_coral: { sheet: "base", idx: 5 },
+        sq_dng_mush: { sheet: "base", idx: 2 },
+        sq_dng_star: { sheet: "base", idx: 2 },
+        sq_dng_ship: { sheet: "base", idx: 2 },
+        sq_dng_archive: { sheet: "base", idx: 2 },
       };
       const seenLabels = new Set();
       (m.landmarks || []).forEach(lm => {
@@ -2150,7 +2777,30 @@
         const isFieldIcon = this.currentMapId === "field" && (lm.id in FIELD_ICON_MAP || lm.badgeType === "subdungeon");
 
         // 足元の光輪・ドア誘導は常に地面レイヤーに描画
-        if (lm.action === "enter_interior") {
+        if (isDQDungeon && (lm.action === "dungeon_stairs" || lm.action === "exit_dungeon")) {
+          // ドラクエ風 石階段タイル（のぼり／くだり）を描画
+          const sx0 = lm.x * ts - cam.x + 5;
+          const sy0 = lm.y * ts - cam.y + 5;
+          const sw0 = ts - 10;
+          const sh0 = ts - 10;
+          const isDown = lm.action === "dungeon_stairs" && (lm.label || "").includes("▼");
+          ctx.save();
+          ctx.fillStyle = isDown ? "#0f172a" : "#475569";
+          ctx.fillRect(sx0, sy0, sw0, sh0);
+          ctx.strokeStyle = isDown ? "#facc15" : "#38bdf8";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sx0, sy0, sw0, sh0);
+          const steps = 4;
+          for (let st = 0; st < steps; st++) {
+            const frac = st / steps;
+            const shade = isDown ? Math.round(145 - frac * 90) : Math.round(95 + frac * 110);
+            ctx.fillStyle = `rgb(${shade}, ${shade + 8}, ${shade + 22})`;
+            const stepY = sy0 + 2 + st * ((sh0 - 4) / steps);
+            const inset = isDown ? st * 2 : (steps - 1 - st) * 2;
+            ctx.fillRect(sx0 + 2 + inset, stepY, sw0 - 4 - inset * 2, (sh0 - 4) / steps - 1.5);
+          }
+          ctx.restore();
+        } else if (lm.action === "enter_interior") {
           const glow = 0.26 + 0.16 * Math.sin(this.time * 4.2 + lm.x);
           const arrowBob = Math.sin(this.time * 4.6 + lm.x) * 2.5;
           ctx.save();
@@ -2192,17 +2842,25 @@
           const bob = (lm.id === "sky" || lm.id === "town_sky_entry") ? Math.sin(this.time * 2.4) * 4 : 0;
           const isTown = lm.badgeType === "town";
           const isBigBoss = lm.id === "citadel" || lm.id === "hidden_dojo" || lm.id === "hidden_fork";
-          drawnSz = isBigBoss ? ts * 3.35 : (isTown ? ts * 3.05 : ts * 2.95);
-          const iconIdx = FIELD_ICON_MAP[lm.id];
+          drawnSz = isBigBoss ? ts * 3.35 : (isTown ? ts * 3.1 : ts * 2.95);
+          const spec = FIELD_ICON_MAP[lm.id];
           addSortable(lm.y + 0.65, 1, () => {
-            this.drawLandmarkSprite(ctx, iconIdx, cx - drawnSz / 2, cy - drawnSz * 0.64 + bob, drawnSz, drawnSz, true);
+            if (spec.sheet === "extra") {
+              this.drawExtraLandmarkSprite(ctx, spec.idx, cx - drawnSz / 2, cy - drawnSz * 0.64 + bob, drawnSz, drawnSz, true);
+            } else {
+              this.drawLandmarkSprite(ctx, spec.idx, cx - drawnSz / 2, cy - drawnSz * 0.64 + bob, drawnSz, drawnSz, true);
+            }
           });
         } else if (this.currentMapId === "field" && lm.badgeType === "subdungeon") {
           const bob = lm.id === "sq_dng_cloud" ? Math.sin(this.time * 2.6 + lm.x) * 3 : 0;
           drawnSz = ts * 2.55;
-          const subIdx = SUBDUNGEON_ICON_MAP[lm.id] ?? 2;
+          const spec = SUBDUNGEON_ICON_MAP[lm.id] || { sheet: "base", idx: 2 };
           addSortable(lm.y + 0.65, 1, () => {
-            this.drawLandmarkSprite(ctx, subIdx, cx - drawnSz / 2, cy - drawnSz * 0.62 + bob, drawnSz, drawnSz, true);
+            if (spec.sheet === "extra") {
+              this.drawExtraLandmarkSprite(ctx, spec.idx, cx - drawnSz / 2, cy - drawnSz * 0.62 + bob, drawnSz, drawnSz, true);
+            } else {
+              this.drawLandmarkSprite(ctx, spec.idx, cx - drawnSz / 2, cy - drawnSz * 0.62 + bob, drawnSz, drawnSz, true);
+            }
           });
         }
 
@@ -2844,6 +3502,22 @@
         }
       }
 
+      // 7.6 ドラクエ風ダンジョンのたいまつ視界ビネット＆スイッチ解除フラッシュ
+      if (isDQDungeon) {
+        const pxScr = this.player.px * ts - cam.x + ts / 2;
+        const pyScr = this.player.py * ts - cam.y + ts / 2;
+        const radLight = ctx.createRadialGradient(pxScr, pyScr, ts * 2.5, pxScr, pyScr, Math.max(w, h) * 0.68);
+        radLight.addColorStop(0, "rgba(0, 0, 0, 0)");
+        radLight.addColorStop(0.65, "rgba(4, 8, 18, 0.16)");
+        radLight.addColorStop(1, "rgba(4, 8, 18, 0.44)");
+        ctx.fillStyle = radLight;
+        ctx.fillRect(0, 0, w, h);
+        if (this.dungeonFlashTimer > 0) {
+          ctx.fillStyle = `rgba(254, 240, 138, ${Math.min(0.45, this.dungeonFlashTimer * 0.7)})`;
+          ctx.fillRect(0, 0, w, h);
+        }
+      }
+
       // 8. FF6風ミニマップ（右上）
       this.drawMiniMap(ctx, w);
     }
@@ -2881,7 +3555,9 @@
       const octx = off.getContext("2d");
       const imgData = octx.createImageData(m.width, m.height);
       const data = imgData.data;
-      const srcPalette = m.type === "interior"
+      const srcPalette = m.type === "dq_dungeon"
+        ? { 0: "#94a3b8", 1: "#1e293b", 2: "#eab308", 3: "#0284c7", 4: "#b45309", 5: "#475569", 6: "#a855f7", 7: "#f97316" }
+        : (m.type === "interior"
         ? { 0: "#9b6b3f", 1: "#b91c1c", 2: "#3f3530", 3: "#d8dee9" }
         : (m.type === "ff6_town"
           ? (m.tileTheme === "snow"
@@ -2889,7 +3565,7 @@
             : (m.tileTheme === "harbor"
               ? { 0: "#65a34e", 1: "#ebd59b", 2: "#e5dec9", 3: "#c99e63", 4: "#d97757", 5: "#2d6a4f", 6: "#22b8cf", 7: "#9c6b3b", 8: "#e2e8f0" }
               : { 0: "#2e8b3c", 1: "#429e52", 2: "#a6b099", 3: "#7c5a36", 4: "#5c3d24", 5: "#174d26", 6: "#2563eb", 7: "#925b2d", 8: "#855832" }))
-          : MINIMAP_COLORS);
+          : MINIMAP_COLORS));
       const rgbPalette = {};
       Object.entries(srcPalette).forEach(([k, hex]) => {
         const n = parseInt(hex.slice(1), 16);
@@ -2958,15 +3634,59 @@
           }
         }
         fogPct = Math.round((seen / (cols * rows)) * 100);
+      } else if (this.isDungeonMap(m)) {
+        // ドラクエ風ダンジョン・オートマッピング（未踏通路は完全に暗闇で覆い、歩くほど地図が完成！）
+        const seenSet = this.dungeonExplored[m.id] || new Set();
+        ctx.fillStyle = "#060a16";
+        for (let ry = 0; ry < m.height; ry++) {
+          for (let rx = 0; rx < m.width; rx++) {
+            if (!seenSet.has(`${rx},${ry}`)) {
+              ctx.fillRect(ox + rx * scale, oy + ry * scale, scale + 0.5, scale + 0.5);
+            }
+          }
+        }
+        // 踏破済みの宝箱・スイッチ・回復の泉・扉・ボス・徘徊魔物をミニマップに表示
+        const dot = this.showFullMap ? 8 : 4.5;
+        (m.chests || []).forEach(ch => {
+          const opened = this.cb.isChestOpened ? this.cb.isChestOpened(ch.id) : false;
+          if (opened || !seenSet.has(`${ch.x},${ch.y}`)) return;
+          ctx.fillStyle = "#facc15";
+          ctx.fillRect(ox + ch.x * scale - dot / 2, oy + ch.y * scale - dot / 2, dot, dot);
+        });
+        (m.switches || []).forEach(sw => {
+          if (!seenSet.has(`${sw.x},${sw.y}`)) return;
+          ctx.fillStyle = this.openedDungeonSwitches.has(sw.id) ? "#34d399" : "#e879f9";
+          ctx.fillRect(ox + sw.x * scale - dot / 2, oy + sw.y * scale - dot / 2, dot, dot);
+        });
+        (m.healSprings || []).forEach(hs => {
+          if (!seenSet.has(`${hs.x},${hs.y}`)) return;
+          ctx.fillStyle = "#38bdf8";
+          ctx.fillRect(ox + hs.x * scale - dot / 2, oy + hs.y * scale - dot / 2, dot, dot);
+        });
+        this.dungeonMonsters.forEach(dm => {
+          if (!seenSet.has(`${dm.tx},${dm.ty}`)) return;
+          ctx.fillStyle = "#f87171";
+          ctx.fillRect(ox + dm.px * scale - 2, oy + dm.py * scale - 2, 4, 4);
+        });
+        if (m.boss && seenSet.has(`${m.boss.x},${m.boss.y}`)) {
+          ctx.fillStyle = "#ef4444";
+          ctx.strokeStyle = "#fde047";
+          ctx.lineWidth = 1.5;
+          const bDot = this.showFullMap ? 10 : 6;
+          ctx.fillRect(ox + m.boss.x * scale - bDot / 2, oy + m.boss.y * scale - bDot / 2, bDot, bDot);
+          ctx.strokeRect(ox + m.boss.x * scale - bDot / 2, oy + m.boss.y * scale - bDot / 2, bDot, bDot);
+        }
       }
 
       // ランドマーク点（全体マップ時は名称も表示）
       const cleared = this.cb.getCleared ? this.cb.getCleared() : [];
+      const dngSeen = this.isDungeonMap(m) ? (this.dungeonExplored[m.id] || new Set()) : null;
       (m.landmarks || []).forEach(lm => {
+        if (dngSeen && !dngSeen.has(`${lm.x},${lm.y}`)) return;
         const lx = ox + lm.x * scale;
         const ly = oy + lm.y * scale;
         const isCleared = lm.action === "stage" && cleared.includes(lm.stageId);
-        ctx.fillStyle = lm.action === "warp" ? "#2dd4bf" : (isCleared ? "#4ade80" : "#facc15");
+        ctx.fillStyle = (lm.action === "warp" || lm.action === "exit_dungeon") ? "#2dd4bf" : (isCleared ? "#4ade80" : "#facc15");
         const dot = this.showFullMap ? 7 : 4;
         ctx.fillRect(lx - dot / 2, ly - dot / 2, dot, dot);
         if (this.showFullMap && lm.label) {
@@ -3061,16 +3781,20 @@
       }
 
       // 現在座標ラベル（ミニマップ直下）
-      const coordTxt = this.airship && this.currentMapId === "field"
-        ? `🚀 飛空艇 (${this.player.tx}, ${this.player.ty})`
-        : (this.ship && this.currentMapId === "field"
-          ? `⛵ 航海中 (${this.player.tx}, ${this.player.ty})`
-          : `座標 (${this.player.tx}, ${this.player.ty})`);
+      const coordTxt = this.isDungeonMap(m)
+        ? `⚔ ${m.floorLabel || "迷宮"} (${this.player.tx}, ${this.player.ty})`
+        : (this.airship && this.currentMapId === "field"
+          ? `🚀 飛空艇 (${this.player.tx}, ${this.player.ty})`
+          : (this.ship && this.currentMapId === "field"
+            ? `⛵ 航海中 (${this.player.tx}, ${this.player.ty})`
+            : `座標 (${this.player.tx}, ${this.player.ty})`));
       this.drawLabel(ctx, ox + mw / 2, oy + mh + 16, coordTxt, "rgba(15, 23, 42, 0.88)");
 
       if (this.showFullMap) {
-        const exploreLabel = this.currentMapId === "field" ? `・探索率 ${fogPct}%` : "";
-        this.drawLabel(ctx, canvasW / 2, oy - 18, `🗺 せづラボ大世界 全体マップ（${m.width}×${m.height}${exploreLabel}）— タップで閉じる`, "#0f172a");
+        const mapCaption = this.isDungeonMap(m)
+          ? `⚔ ${m.name} 踏破マップ — タップで閉じる`
+          : `🗺 せづラボ大世界 全体マップ（${m.width}×${m.height}${this.currentMapId === "field" ? `・探索率 ${fogPct}%` : ""}）— タップで閉じる`;
+        this.drawLabel(ctx, canvasW / 2, oy - 18, mapCaption, "#0f172a");
       }
       ctx.restore();
     }
