@@ -376,8 +376,11 @@
         visitedPortIntro: false,
         talkedShipwright: false,
         windRestored: false,
+        shipTimberObtained: false,
         shipTrialPassed: false,
+        shipBossDefeated: false,
         shipObtained: false,
+        shipFromJumon: false,
         forestRestored: false,
         seaRestored: false,
         talkedAirshipEng: false,
@@ -571,10 +574,17 @@
     if (!Array.isArray(s.flags.seenShrines)) s.flags.seenShrines = [];
     if (!Array.isArray(s.seenTownEvents)) s.seenTownEvents = [];
     if (cleared.includes("meadow")) s.flags.windRestored = true;
-    if (s.hasShip || s.flags.shipObtained) {
+    if (cleared.includes("sq_dng_wind")) s.flags.shipTimberObtained = true;
+    // 旧バージョン（第1章クリアだけで船を入手できた時代）のセーブで第2章未到達＆港ボス未撃破なら、
+    // じゅもん読込を除き未入手状態へ整理して新3段階イベントを体験できるようにする
+    const validShipState = cleared.includes("forest") || !!s.flags.shipBossDefeated || !!s.flags.shipFromJumon;
+    if ((s.hasShip || s.flags.shipObtained) && validShipState) {
       s.hasShip = true;
-      s.flags.shipObtained = true;
+      s.flags.talkedShipwright = true;
+      s.flags.shipTimberObtained = true;
       s.flags.shipTrialPassed = true;
+      s.flags.shipBossDefeated = true;
+      s.flags.shipObtained = true;
     } else {
       s.hasShip = false;
       s.flags.shipObtained = false;
@@ -614,8 +624,15 @@
   function getNextEventGuide() {
     const fl = save.flags || {};
     const c = save.cleared || [];
-    if (!fl.windRestored && !c.includes("meadow")) return "📌 第1章『風車の草原』でこっちゃんを助け風結晶を入手しよう";
-    if (!isShipOwned()) return "⛵ 港町せづラボの『造船所の親方』に風結晶を届け、航海士テストで船を入手しよう！";
+    const hasWind = !!(fl.windRestored || c.includes("meadow"));
+    const hasTimber = !!(fl.shipTimberObtained || c.includes("sq_dng_wind"));
+    if (!hasWind) return "📌 第1章『風車の草原』でこっちゃんを助け風結晶を入手しよう";
+    if (!isShipOwned()) {
+      if (!fl.talkedShipwright) return "⛵ 港町せづラボの『造船所の親方』に会って船づくりの依頼を聞こう！";
+      if (!hasTimber) return "🪵 北西の『🕳 風車の秘密洞窟（172,168）』で『伝説の船材』を入手しよう！";
+      if (!fl.shipTrialPassed) return "⛵ 港町せづラボの『造船所の親方』に2つの素材を届け、航海士テストに挑もう！";
+      return "🐙 港町の『造船所の親方』のもとで『入り江の大クラーケン』を倒し船を進水させよう！";
+    }
     if (!c.includes("forest")) return "📌 船で東大陸へ！第2章『クリスタルの森』でまーちゃんを探そう";
     if (!c.includes("sea")) return "📌 南西大陸へ！第3章『星明かりの海辺』でことかっぱと合流";
     if (!fl.dockCoreObtained && !c.includes("dock")) return "📌 北西大陸へ！第4章『古代飛空艇ドック』でマッキー先生＆コア入手";
@@ -646,7 +663,7 @@
         return { ok: false, reason: "第1章『風車の草原』をクリアして『風車の風結晶』を手に入れよう！" };
       }
       if (!isShipOwned()) {
-        return { ok: false, reason: "港町せづラボの『🔨 造船所の親方』に『風車の風結晶』を届けて航海士テストに合格し、マイ帆船『メロディ号』を入手しよう！" };
+        return { ok: false, reason: "港町せづラボの『🔨 造船所の親方』の船づくりイベント（風結晶＋風車の秘密洞窟『伝説の船材』＋航海士テスト＆入り江のボス撃破）を達成してマイ帆船『メロディ号』を入手しよう！" };
       }
       return { ok: true };
     }
@@ -918,6 +935,7 @@
 
   function getRedeemQuote(name) {
     const n = name || "";
+    if (n.includes("大クラーケン")) return "「ぷしゅ〜っ♪ 港の歌声が聴こえて 心が落ち着いたよ！ よい航海を♪」";
     if (n.includes("ファルコン防衛機")) return "「パイロット認証完了！ 黄金の翼『メロディ・ファルコン号』を君たちに託そう♪」";
     if (n.includes("エクリプスドラゴン")) return "「…ああ、思い出したぞ！ みんなと歌った あの温かなメロディを…♪」";
     if (n.includes("守護樹") || n.includes("トレント") || n.includes("エルダー")) return "「ありがとう… やさしい言葉と森の歌を 思い出したよ♪」";
@@ -1179,6 +1197,32 @@
     startBattle(null, false, trialObj);
   }
 
+  /** 帆船『メロディ号』進水式・港の入り江ボス戦（船入手専用バトル） */
+  function startShipTrialBattle() {
+    if (mapEngine) {
+      lastMapState = { id: mapEngine.currentMapId, x: mapEngine.player.tx, y: mapEngine.player.ty, dir: mapEngine.player.dir };
+    }
+    const trialObj = {
+      id: "ship_launch_trial",
+      isShipTrial: true,
+      title: "⛵ 進水式防衛戦・入り江の大クラーケン",
+      giver: "🔨 造船所の親方",
+      bg: "assets/backgrounds/bg_starlight_sea.jpg",
+      bgm: "boss",
+      isBoss: true,
+      enemy: {
+        name: "入り江の大クラーケン",
+        sheet: "assets/monsters/monsters_dungeon_hd.png",
+        idx: 3,
+        hp: 175,
+        atk: 17,
+        shield: 3,
+        weak: ["math", "jp"],
+      },
+    };
+    startBattle(null, false, trialObj);
+  }
+
   function triggerShipEvent() {
     if (!mapEngine) return;
     if (isShipOwned()) {
@@ -1193,33 +1237,86 @@
       return;
     }
     if (!save.flags) save.flags = {};
-    if (!save.flags.windRestored && !save.cleared.includes("meadow")) {
+    const hasWind = !!(save.flags.windRestored || save.cleared.includes("meadow"));
+    const hasTimber = !!(save.flags.shipTimberObtained || save.cleared.includes("sq_dng_wind"));
+
+    // 第1段階：まず親方から正式に造船の依頼を受ける（必須！）
+    if (!save.flags.talkedShipwright) {
       save.flags.talkedShipwright = true;
+      if (hasWind) save.flags.windRestored = true;
+      if (hasTimber) save.flags.shipTimberObtained = true;
       persist();
+      refreshWorldPins();
+      const followUp = (hasWind && hasTimber)
+        ? "……おおっ！？ もう2つとも手に入れてるじゃねえか！ 準備ができたらもういちど話しかけてくれ、すぐ船を組み上げて最終試験だ！"
+        : (hasWind
+          ? "おおっ、『🍃 風車の風結晶』はもう持ってるんだな！ あとは北西の『🕳 風車の秘密洞窟（座標 172, 168）』の奥から『🪵 伝説の船材』を取ってきてくれ！"
+          : (hasTimber
+            ? "おおっ、『🪵 伝説の船材』はもう見つけてきたのか！ あとは第1章『風車の草原』をクリアして『🍃 風車の風結晶』を手に入れてきてくれ！"
+            : "2つの素材がそろったら、『⛵ 航海士テスト』と進水式の試練を突破して、晴れて『メロディ号』を託すぜ！ 頼んだぞ！"));
       mapEngine.openDialog({
         speaker: "🔨 造船所の親方",
         portrait: "villager:5",
         lines: [
-          "やあ ゆっこ先生！ 自分で自由に操縦できるマイ帆船『メロディ号』を 今まさに仕上げてるところなんだ！",
-          "ただ、帆を動かす『🍃 風車の風結晶』が足りなくてな……。まずは第1章『風車の草原』をクリアして『風車の風結晶』を手に入れてきてくれ！",
-          "風結晶を届けてわしの『⛵ 航海士テスト（全3問）』に合格すれば、『メロディ号』の進水式をひらいて ゆっこ先生たちに託すぜ！"
+          "やあ ゆっこ先生！ 海を渡るためのマイ帆船『メロディ号』を 今まさに造っているところなんだ！",
+          "だが船を完成させるには、この大陸の2か所から特別な素材が必要なんだ――① 第1章『風車の草原』最深部の『🍃 風車の風結晶』、② 港町から北西の『🕳 風車の秘密洞窟（座標 172, 168）』最深部の『🪵 伝説の船材』だ！",
+          followUp
         ]
       });
       return;
     }
-    save.flags.talkedShipwright = true;
+
+    // 第2段階：2つの素材（風車の風結晶＆伝説の船材）が両方そろうまで待機
+    if (!hasWind || !hasTimber) {
+      const lines = [];
+      if (!hasWind && !hasTimber) {
+        lines.push("マイ帆船『メロディ号』の完成には、まだ2つの素材が足りないぞ！");
+        lines.push("① 第1章『風車の草原』で『🍃 風車の風結晶』を、② 港町の北西にある『🕳 風車の秘密洞窟（座標 172, 168）』で『🪵 伝説の船材』を手に入れてきてくれ！");
+      } else if (hasWind && !hasTimber) {
+        lines.push("おおっ、『🍃 風車の風結晶』を手に入れたんだな！ 純白の帆はこれでバッチリだ！");
+        lines.push("あとは港町の北西の草原にある『🕳 風車の秘密洞窟（座標 172, 168）』の最深部を攻略して、『🪵 伝説の船材』を持ってきてくれ！ そしたら船体が完成するぜ！");
+      } else {
+        lines.push("おおっ、『🪵 伝説の船材』を手に入れたんだな！ 頑丈な船体が組めるぜ！");
+        lines.push("あとは第1章『風車の草原』をクリアして『🍃 風車の風結晶』を持ってきてくれ！ そしたら帆が完成するぜ！");
+      }
+      mapEngine.openDialog({
+        speaker: "🔨 造船所の親方",
+        portrait: "villager:5",
+        lines
+      });
+      return;
+    }
+
     save.flags.windRestored = true;
+    save.flags.shipTimberObtained = true;
     persist();
+
+    // 第3段階-A：航海士テスト（算国3問・2問以上正解）
+    if (!save.flags.shipTrialPassed) {
+      mapEngine.openDialog({
+        speaker: "🔨 造船所の親方",
+        portrait: "villager:5",
+        lines: [
+          "おおおおっ！！ 『🍃 風車の風結晶』と『🪵 伝説の船材』――2つの秘宝がそろったな！！",
+          "カンカンカン……よし、完璧な船体と黄金の風を受ける帆が完成したぜ！！ だが大海原へ出るには船長の資格が必要だ！",
+          "まずはわしが出す『⛵ 航海士テスト（算国3問・2問以上正解で合格）』に挑戦してくれ！ 準備はいいか？"
+        ],
+        confirmLabel: "⛵ 航海士テストに挑戦（3問）",
+        confirmCb: () => startShipTrialQuiz()
+      });
+      return;
+    }
+
+    // 第3段階-B：進水式防衛戦（入り江の大クラーケン撃破で正式入手！）
     mapEngine.openDialog({
       speaker: "🔨 造船所の親方",
       portrait: "villager:5",
       lines: [
-        "おおっ！！ 本物の『🍃 風車の風結晶』を持ってきてくれたんだな！ よし、今すぐ帆に組み込んで『メロディ号』を完成させるぞ！",
-        "……おっと、大海原へ出るには船長の資格が必要だ！ わしが出す『⛵ 航海士テスト（算国3問・2問以上正解で合格）』に挑戦してくれ！",
-        "見事合格したら、その場で進水式をひらいて『メロディ号』をゆっこ先生たちに託すぜ！ 準備はいいか？"
+        "航海士テストは合格済みだ！ あとは港の入り江をふさいで暴れている『🐙 入り江の大クラーケン』を笑顔に戻すだけだぜ！",
+        "こいつに勝利して航路を開けば、いよいよマイ帆船『メロディ号』の進水式だ！ 準備はいいか！？"
       ],
-      confirmLabel: "⛵ 航海士テストに挑戦（3問）",
-      confirmCb: () => startShipTrialQuiz()
+      confirmLabel: "⚔ 入り江のボスに挑む！",
+      confirmCb: () => startShipTrialBattle()
     });
   }
 
@@ -1760,8 +1857,10 @@
         const fl = save.flags || {};
         if (npc.action === "ship_event") {
           if (isShipOwned()) return null;
-          if (fl.windRestored || save.cleared.includes("meadow")) return { mark: "！", color: "#0284c7" };
+          const hasWind = !!(fl.windRestored || save.cleared.includes("meadow"));
+          const hasTimber = !!(fl.shipTimberObtained || save.cleared.includes("sq_dng_wind"));
           if (!fl.talkedShipwright) return { mark: "！", color: "#eab308" };
+          if (hasWind && hasTimber) return { mark: "！", color: "#0284c7" };
           return { mark: "？", color: "#d97706" };
         }
         if (npc.action === "airship_event") {
@@ -2201,7 +2300,7 @@
       : (questOverride
       ? {
           id: `quest_${questOverride.id}`,
-          name: questOverride.isAirshipTrial ? questOverride.title : `サブクエ：${questOverride.title}`,
+          name: (questOverride.isAirshipTrial || questOverride.isShipTrial) ? questOverride.title : `サブクエ：${questOverride.title}`,
           bg: questOverride.bg || "assets/backgrounds/bg_meadow_field.jpg",
           bgm: questOverride.bgm || "battle",
           isBoss: !!questOverride.isBoss,
@@ -3868,6 +3967,8 @@
 
     let newlyRecruited = null;
     let unlockedWindCrystalNow = false;
+    let unlockedShipTimberNow = false;
+    let unlockedShipVehicleNow = false;
     let unlockedAirshipNow = false;
     let unlockedAirshipVehicleNow = false;
     let unlockedSealNow = false;
@@ -3876,7 +3977,26 @@
     if (activeQuestBattle) {
       const qObj = activeQuestBattle;
       activeQuestBattle = null;
-      if (qObj.isAirshipTrial) {
+      if (qObj.isShipTrial) {
+        if (!save.flags) save.flags = {};
+        save.flags.talkedShipwright = true;
+        save.flags.windRestored = true;
+        save.flags.shipTimberObtained = true;
+        save.flags.shipTrialPassed = true;
+        save.flags.shipBossDefeated = true;
+        save.flags.shipObtained = true;
+        save.hasShip = true;
+        save.bond = Math.min(100, (save.bond || 0) + 20);
+        unlockedShipVehicleNow = true;
+        pendingClearStory = filterScriptByParty([
+          { speaker: "🔨 造船所の親方", portrait: "villager:5", text: "すげえ！！ 『入り江の大クラーケン』まで 笑顔にしちまったな！！ これで港の航路が完全に開いたぜ！" },
+          { speaker: "ナレーション", portrait: "", text: "伝説の船材と風結晶がまばゆく共鳴し、純白の帆が黄金の風をはらむ――港じゅうの拍手の中、マイ帆船『メロディ号』の進水式が盛大に執り行われた！" },
+          { speaker: "🔨 造船所の親方", portrait: "villager:5", text: "約束どおり、この『メロディ号』は ゆっこ先生たちのものだ！ これで定期連絡船の東大陸航路も開通したぜ！" },
+          { speaker: "ナレーション", portrait: "", text: "🎉 マイ帆船『⛵ メロディ号』を入手した！！（きずな+20%＆東大陸への航路開通！）" },
+          { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "うわーっ、苦労して造り上げたぼくらの船だ！！ さあ東の『エメラルド大樹大陸』へ まーちゃんを 探しに行こう！" },
+          { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "親方さん、ありがとうございます！ フィールドの海岸で『⛵ 船』ボタンを押すか、停泊している船に歩み寄って出航しましょう！" }
+        ]);
+      } else if (qObj.isAirshipTrial) {
         if (!save.flags) save.flags = {};
         save.flags.talkedAirshipEng = true;
         save.flags.dockCoreObtained = true;
@@ -3905,6 +4025,10 @@
       if (finishedStageId === "meadow" && !save.flags.windRestored) {
         save.flags.windRestored = true;
         unlockedWindCrystalNow = true;
+      }
+      if (finishedStageId === "sq_dng_wind" && !save.flags.shipTimberObtained) {
+        save.flags.shipTimberObtained = true;
+        unlockedShipTimberNow = true;
       }
       if (finishedStageId === "forest") save.flags.forestRestored = true;
       if (finishedStageId === "sea") save.flags.seaRestored = true;
@@ -3963,7 +4087,12 @@
     updateVehicleButtons();
 
     let milestone = null;
-    if (unlockedAirshipVehicleNow) {
+    if (unlockedShipVehicleNow) {
+      milestone = {
+        img: "",
+        html: `⛵ マイ帆船 <strong>『メロディ号』</strong> を入手！！<br>広大な海へ出航し、東大陸『クリスタルの森』や世界中の島々を冒険しよう！`,
+      };
+    } else if (unlockedAirshipVehicleNow) {
       milestone = {
         img: "",
         html: `🚀 伝説の飛空艇 <strong>『メロディ・ファルコン号』</strong> を入手！！<br>高い山脈を越えて『天空の聖域』や世界中の秘境へ飛び立とう！`,
@@ -3973,10 +4102,15 @@
         img: "",
         html: `⚙ 重要アイテム <strong>『古代エンジンコア』</strong> を入手！！<br>${newlyRecruited ? `${newlyRecruited.name} も 仲間に なった！ ` : ""}雲海峠の関所村の『🛠 飛空艇技師長』に届けて起動テスト＆試運転に挑もう！`,
       };
+    } else if (unlockedShipTimberNow) {
+      milestone = {
+        img: "",
+        html: `🪵 重要アイテム <strong>『伝説の船材』</strong>${wonRareEquip ? ` ＆ ${wonRareEquip.icon} <strong>『${wonRareEquip.name}』</strong>` : ""} を入手！！<br>『風車の風結晶』とあわせて港町の『🔨 造船所の親方』に届けよう！`,
+      };
     } else if (unlockedWindCrystalNow) {
       milestone = {
         img: newlyRecruited ? newlyRecruited.portrait : "",
-        html: `🍃 重要アイテム <strong>『風車の風結晶』</strong> を入手！！<br>${newlyRecruited ? `🤝 <strong>${newlyRecruited.name}</strong> も仲間に！ ` : ""}港町せづラボの『🔨 造船所の親方』に届けて航海士テストに挑戦しよう！`,
+        html: `🍃 重要アイテム <strong>『風車の風結晶』</strong> を入手！！<br>${newlyRecruited ? `🤝 <strong>${newlyRecruited.name}</strong> も仲間に！ ` : ""}次は『🕳 風車の秘密洞窟』の『🪵 伝説の船材』も集めて『🔨 造船所の親方』へ届けよう！`,
       };
     } else if (unlockedSealNow) {
       milestone = {
@@ -4198,8 +4332,21 @@
         save = defaultSave();
         persist();
         lastMapState = { id: "field", x: 222, y: 214, dir: 0 };
+        currentDungeonReturn = null;
         pendingClearStory = null;
+        if (mapEngine) {
+          mapEngine.ship = false;
+          mapEngine.airship = false;
+          mapEngine.shipPos = null;
+          mapEngine.airshipPos = null;
+          if (mapEngine.openedDungeonSwitches) mapEngine.openedDungeonSwitches.clear();
+          if (mapEngine.defeatedDungeonMonsters) mapEngine.defeatedDungeonMonsters.clear();
+          mapEngine.dungeonExplored = {};
+        }
         updateHudPills();
+        updateExploreHUD();
+        updateVehicleButtons();
+        refreshWorldPins();
         renderTown();
         showScreen("title");
       });
@@ -4568,25 +4715,23 @@
             if (!save.flags) save.flags = {};
             save.flags.talkedShipwright = true;
             save.flags.windRestored = true;
+            save.flags.shipTimberObtained = true;
             save.flags.shipTrialPassed = true;
-            save.flags.shipObtained = true;
-            save.hasShip = true;
-            save.bond = Math.min(100, (save.bond || 0) + 15);
-            checkTitles(false);
             persist();
-            updateHudPills();
-            updateVehicleButtons();
             refreshWorldPins();
             window.gameAudio.sfxFanfare();
             if (mapEngine) {
-              mapEngine.openScript(filterScriptByParty([
-                { speaker: "🔨 造船所の親方", portrait: "villager:5", text: `見事だ！！ 3問中 ${st.correct}問正解で 航海士テスト 堂々の合格だぜ！` },
-                { speaker: "ナレーション", portrait: "", text: "風結晶が帆に組み込まれると、純白の帆が黄金の風をはらみ――港じゅうの拍手の中、マイ帆船『メロディ号』の進水式が執り行われた！" },
-                { speaker: "🔨 造船所の親方", portrait: "villager:5", text: "約束どおり、この『メロディ号』は ゆっこ先生たちのものだ！ これで定期連絡船の東大陸航路も開通したぜ！" },
-                { speaker: "ナレーション", portrait: "", text: "🎉 マイ帆船『⛵ メロディ号』を入手した！！（きずな+15%）" },
-                { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "うわーっ、ぼくらの船だ！！ さあ東の『エメラルド大樹大陸』へ まーちゃんを 探しに行こう！" },
-                { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "親方さん、ありがとうございます！ フィールドの海岸で『⛵ 船』ボタンを押すか、停泊している船に歩み寄って出航しましょう！" }
-              ]));
+              mapEngine.openDialog({
+                speaker: "🔨 造船所の親方",
+                portrait: "villager:5",
+                lines: [
+                  `見事だ！！ 3問中 ${st.correct}問正解で 航海士テスト 堂々の合格だぜ！`,
+                  "よし、いよいよ『メロディ号』を海へ――うわあっ！？ 港の入り江に大きな水柱が！！ 無音の霧で暴れた『🐙 入り江の大クラーケン』が航路をふさいじまった！",
+                  "こいつを笑顔に戻して港の航路を開けば、いよいよ進水式だ！ これが最後の試練だぞ、準備はいいか！？"
+                ],
+                confirmLabel: "⚔ 入り江のボスに挑む！",
+                confirmCb: () => startShipTrialBattle()
+              });
             }
           } else if (mapEngine) {
             mapEngine.openDialog({
@@ -5312,6 +5457,7 @@
           <div class="ff6-cyan" style="font-size:13px;">★ だいじなもの</div>
           <div class="ff6-key-badges">
             <span class="ff6-key-badge ${(save.flags?.windRestored || (save.cleared || []).includes("meadow")) ? "owned" : ""}">🍃 風車の風結晶：${(save.flags?.windRestored || (save.cleared || []).includes("meadow")) ? "所持" : "未入手"}</span>
+            <span class="ff6-key-badge ${(save.flags?.shipTimberObtained || (save.cleared || []).includes("sq_dng_wind")) ? "owned" : ""}">🪵 伝説の船材：${(save.flags?.shipTimberObtained || (save.cleared || []).includes("sq_dng_wind")) ? "所持" : "未入手"}</span>
             <span class="ff6-key-badge ${isShipOwned() ? "owned" : ""}">⛵ 帆船『メロディ号』：${isShipOwned() ? "所持" : "未入手"}</span>
             <span class="ff6-key-badge ${(save.flags?.dockCoreObtained || (save.cleared || []).includes("dock")) ? "owned" : ""}">⚙ 古代エンジンコア：${(save.flags?.dockCoreObtained || (save.cleared || []).includes("dock")) ? "所持" : "未入手"}</span>
             <span class="ff6-key-badge ${isAirshipOwned() ? "owned" : ""}">🚀 飛空艇『ファルコン号』：${isAirshipOwned() ? "所持" : "未入手"}</span>
@@ -5632,8 +5778,12 @@
       save.hasShip = !!data.hasShip;
       save.hasAirship = !!data.hasAirship;
       if (!save.flags) save.flags = {};
+      save.flags.shipFromJumon = !!data.hasShip;
+      save.flags.talkedShipwright = !!data.hasShip;
+      save.flags.shipTimberObtained = !!data.hasShip;
       save.flags.shipObtained = !!data.hasShip;
       save.flags.shipTrialPassed = !!data.hasShip;
+      save.flags.shipBossDefeated = !!data.hasShip;
       save.flags.airshipObtained = !!data.hasAirship;
       save.flags.airshipQuizPassed = !!data.hasAirship;
       save.flags.airshipTrialBattleWon = !!data.hasAirship;
@@ -5652,6 +5802,7 @@
       updateHudPills();
       updateExploreHUD();
       updateVehicleButtons();
+      refreshWorldPins();
       safeLoadQuestions(save.grade).then(qs => { questionsPool = qs; });
     },
   };

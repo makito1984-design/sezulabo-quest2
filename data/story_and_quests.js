@@ -6,8 +6,8 @@ window.SEZULABO_STORY = {
       goal: "港町せづラボで準備を整え、北西の『風車の草原』で孤軍奮闘しているこっちゃんを助け出そう！"
     },
     after_meadow_need_ship: {
-      chapter: "第1章クリア『風の音色』復活",
-      goal: "🍃 風車の風結晶を手に入れた！ 港町せづラボの『🔨 造船所の親方』に届けて航海士テストに合格し、マイ帆船『メロディ号』を入手しよう！"
+      chapter: "第1章クリア『風の音色』復活＆船づくり開始！",
+      goal: "🍃 風結晶を手に入れた！ 港町の『🔨 造船所の親方』の依頼を受け、『🕳 風車の秘密洞窟（172,168）』で『🪵 伝説の船材』を集めて航海士テスト＆港ボス戦を突破しよう！"
     },
     after_ship: {
       chapter: "第1章完了『帆船メロディ号出航！』",
@@ -77,7 +77,7 @@ window.SEZULABO_STORY = {
         { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "見てください、風の向こうから 第1の音色『風のメロディ』が 響いています！ こっちゃん、一緒に行ってくれますか？" },
         { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "もちろん！ 計算のパワーなら まかせてよ！ ……そうだ、まーちゃんは 東の大きな森へ 様子を見に行ったって言ってたよ！" },
         { speaker: "ナレーション", portrait: "", text: "🎉 こっちゃん（重撃剣士・算数アタッカー）が 仲間に なった！" },
-        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "港町せづラボの『🔨 造船所の親方』に『風車の風結晶』を届けて航海士テストに合格すれば、マイ帆船『メロディ号』を進水できますよ！（船を入手すると定期連絡船の航路も開通します）" },
+        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "港町せづラボの『🔨 造船所の親方』に船づくりを頼みましょう！ この『風車の風結晶』と、北西の『🕳 風車の秘密洞窟』にある『🪵 伝説の船材』を揃えて試験を突破すれば、マイ帆船『メロディ号』が完成しますよ！" },
         { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "船を手に入れたら、東の『エメラルド大樹大陸』にある 第2章『クリスタルの森』へ、まーちゃんを 探しに行こう！" }
       ]
     },
@@ -314,8 +314,8 @@ window.SEZULABO_STORY = {
     ],
     after_meadow_need_ship: [
       [
-        { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "『風車の風結晶』を 手に入れたね！ まずは 港町せづラボの南門にいる『🔨 造船所の親方』に 届けに行こうよ！" },
-        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "親方さんの『航海士テスト』に合格して進水式をむかえれば、マイ帆船『メロディ号』で 広い海へ出発できますよ！" }
+        { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "『風車の風結晶』を 手に入れたね！ まずは 港町せづラボ南門の『🔨 造船所の親方』に 会って、船づくりの相談をしようよ！" },
+        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "親方さんの依頼どおり『🕳 風車の秘密洞窟』の『🪵 伝説の船材』も集めて、航海士テストと港の試練を乗り越えれば、マイ帆船『メロディ号』で出航できますよ！" }
       ],
       [
         { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "ぼく、ゲージはちょっと遅いけど 攻撃力なら だれにも負けないよ！ ゆっこ先生が 回復と応援をしてくれたら 最強コンビだね！" }
@@ -614,10 +614,10 @@ window.SEZULABO_QUESTS = [
   {
     id: "sq_dng_q_wind", townId: "town", townName: "港町せづラボ",
     title: "【洞窟】風車の秘密洞窟を調査せよ", giver: "造船所の親方", type: "dungeon", targetStageId: "sq_dng_wind",
-    summary: "はじまりの風大陸の『🕳 風車の秘密洞窟』を攻略しよう！",
-    offer: "風車の草原の近くに秘密の洞窟が見つかったぞ！ 攻略して『かぜのクリスタル剣』を手に入れてこい！",
-    complete: "おおっ、見事『かぜのクリスタル剣』を持ち帰ったな！ さすがだ！",
-    reward: { exp: 70, gold: 180, equip: "wpn_wind_crystal" }, rewardLabel: "⚔かぜのクリスタル剣・180G・EXP+70"
+    summary: "はじまりの風大陸（172, 168）の『🕳 風車の秘密洞窟』を攻略し、船材＆秘剣を手に入れよう！",
+    offer: "風車の草原の南に秘密の洞窟が見つかったぞ！ 最深部に眠る船づくりの要『🪵 伝説の船材』と『かぜのクリスタル剣』を手に入れてこい！",
+    complete: "おおっ、見事『🪵 伝説の船材』と『かぜのクリスタル剣』を持ち帰ったな！ さすがだ！",
+    reward: { exp: 70, gold: 180, equip: "wpn_wind_crystal" }, rewardLabel: "🪵伝説の船材・⚔かぜのクリスタル剣・180G・EXP+70"
   },
   {
     id: "sq_dng_q_forge", townId: "town", townName: "港町せづラボ",
