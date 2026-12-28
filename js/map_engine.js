@@ -297,7 +297,10 @@
       }
       if (c && c.name !== this.lastContinentName) {
         this.lastContinentName = c.name;
-        if (this.cb.onContinentEnter) this.cb.onContinentEnter(c);
+        if (this.cb.onContinentEnter) this.cb.onContinentEnter(c, !this.airship && !this.ship, true);
+      } else if (c && !this.airship && !this.ship && this.cb.onContinentEnter) {
+        // 船・飛空艇から地上へ初めて降り立ったタイミングでも初回上陸イベントを判定（バナーは再表示しない）
+        this.cb.onContinentEnter(c, true, false);
       }
     }
 
@@ -386,11 +389,19 @@
       const m = this.map;
       if (this.ship) {
         const dirs = [this.player.dir, 0, 1, 2, 3];
+        let blockedAccess = null;
         for (const d of dirs) {
           const [nx, ny] = this.stepCoord(this.player.tx, this.player.ty, d);
           if (nx < 0 || ny < 0 || nx >= m.width || ny >= m.height) continue;
           const tid = this.getTile(m, nx, ny);
           if (tid !== 3 && tid !== 6) {
+            if (this.cb.checkContinentAccess) {
+              const access = this.cb.checkContinentAccess(nx, ny);
+              if (access && !access.ok) {
+                blockedAccess = access;
+                continue;
+              }
+            }
             this.shipPos = { x: this.player.tx, y: this.player.ty, dir: this.player.dir };
             this.ship = false;
             this.player.tx = this.player.px = this.player.fromX = this.player.toX = nx;
@@ -403,6 +414,14 @@
             this.checkStepTrigger(nx, ny, false);
             return false;
           }
+        }
+        if (blockedAccess) {
+          if (window.gameAudio) window.gameAudio.sfxWrong();
+          this.openDialog({
+            speaker: `🌊 ${blockedAccess.continentName} の海域結界`,
+            lines: [blockedAccess.reason]
+          });
+          return true;
         }
         this.openDialog({
           speaker: "帆船『メロディ号』",
@@ -486,7 +505,7 @@
           speaker: "飛空艇『メロディ・ファルコン号』",
           lines: [
             "飛空艇はまだ入手していません！",
-            "① 第4章『古代飛空艇ドック』で『⚙ 古代エンジンコア』を入手し、② 雲海峠の関所村の『🛠 飛空艇技師長』の起動テスト＆試運転バトルを突破すると入手できます！"
+            "① 雲海峠の関所村の『🛠 飛空艇技師長』から依頼を受け、②『第4章 古代飛空艇ドック』の『⚙ 古代エンジンコア』＆『☁ 雲海の古代塔』の『🪶 白銀の翼パーツ』を集め、③ 起動テスト＆ファルコン防衛機戦に勝利すると入手できます！"
           ]
         });
         return false;
@@ -505,6 +524,17 @@
             lines: ["海や山の上では おりられません！ 草原や道の上で おりてね。"]
           });
           return true;
+        }
+        if (this.cb.checkContinentAccess) {
+          const access = this.cb.checkContinentAccess(this.player.tx, this.player.ty);
+          if (access && !access.ok) {
+            if (window.gameAudio) window.gameAudio.sfxWrong();
+            this.openDialog({
+              speaker: `🌪 ${access.continentName} の上空結界`,
+              lines: [access.reason]
+            });
+            return true;
+          }
         }
         this.airship = false;
         this.airshipPos = { x: this.player.tx, y: this.player.ty, dir: this.player.dir };
@@ -1820,6 +1850,24 @@
           if (isFlying && this.airshipPos) this.airshipPos.dir = dir;
           if (isSailing && this.shipPos) this.shipPos.dir = dir;
           const [nx, ny] = this.stepCoord(p.tx, p.ty, dir);
+          // 帆船で未解禁大陸の陸地へ接岸しようとした場合は海域結界でブロック！
+          if (isSailing && this.cb.checkContinentAccess && nx >= 0 && ny >= 0 && nx < this.map.width && ny < this.map.height) {
+            const nextTile = this.getTile(this.map, nx, ny);
+            if (nextTile !== 3 && nextTile !== 6) {
+              const access = this.cb.checkContinentAccess(nx, ny);
+              if (access && !access.ok) {
+                this.keys = {};
+                this.padDir = null;
+                this.tapTarget = null;
+                if (window.gameAudio) window.gameAudio.sfxWrong();
+                this.openDialog({
+                  speaker: `🌊 ${access.continentName} の海域結界`,
+                  lines: [access.reason]
+                });
+                return;
+              }
+            }
+          }
           if (!this.isBlocked(nx, ny)) {
             p.fromX = p.tx;
             p.fromY = p.ty;
@@ -3709,20 +3757,29 @@
         });
       }
 
-      // 全体マップ時は9つの大陸・島名を表示
+      // 全体マップ時は9つの大陸・島名と解禁／🔒封印状態を表示
       if (this.showFullMap && this.currentMapId === "field" && Array.isArray(m.continents)) {
         ctx.save();
         ctx.font = "900 12px 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         m.continents.forEach(c => {
-          const cx = ox + c.lx * scale;
-          const cy = oy + c.ly * scale;
-          ctx.lineWidth = 3.5;
-          ctx.strokeStyle = "rgba(8, 16, 36, 0.92)";
-          ctx.strokeText(c.name, cx, cy);
-          ctx.fillStyle = c.airshipOnly ? "#fde047" : "#bae6fd";
-          ctx.fillText(c.name, cx, cy);
+          const lx = typeof c.lx === "number" ? c.lx : (typeof c.x === "number" ? c.x : (c.x0 + c.x1) / 2);
+          const ly = typeof c.ly === "number" ? c.ly : (typeof c.y === "number" ? c.y : (c.y0 + c.y1) / 2);
+          const cx = ox + lx * scale;
+          const cy = oy + ly * scale;
+          const unlocked = this.cb.isContinentUnlocked ? this.cb.isContinentUnlocked(c.name) : true;
+          const label = unlocked ? `★ ${c.name}` : `🔒 ${c.name}`;
+          const tw = ctx.measureText(label).width;
+          ctx.fillStyle = unlocked ? "rgba(12, 32, 64, 0.84)" : "rgba(15, 23, 42, 0.86)";
+          ctx.strokeStyle = unlocked ? (c.airshipOnly ? "#fde047" : "#38bdf8") : "#64748b";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(cx - tw / 2 - 7, cy - 10, tw + 14, 20, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = !unlocked ? "#cbd5e1" : (c.airshipOnly ? "#fde047" : "#e0f2fe");
+          ctx.fillText(label, cx, cy + 0.5);
         });
         ctx.restore();
       }

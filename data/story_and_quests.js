@@ -23,7 +23,7 @@ window.SEZULABO_STORY = {
     },
     after_dock_need_airship: {
       chapter: "第4章クリア『5人集結＆エンジンコア入手！』",
-      goal: "⚙ 古代エンジンコアを『雲海峠の関所村』の『🛠 飛空艇技師長』へ届け、起動テスト＆試運転バトルを突破して飛空艇を入手しよう！"
+      goal: "⚙ 古代エンジンコアを手に入れた！ 雲海峠の『🛠 飛空艇技師長』の依頼を受け、『☁ 雲海の古代塔（67,86）』の『🪶 白銀の翼パーツ』を集めて起動テスト＆試運転バトルを突破しよう！"
     },
     after_airship: {
       chapter: "第4章完了『大空へ！飛空艇ファルコン号発進』",
@@ -138,7 +138,7 @@ window.SEZULABO_STORY = {
         { speaker: "ことかっぱ", portrait: "assets/octopath_2d/octopath_kotokappa.png", text: "すっごーいっぱ！ ピカピカ光って まるで 音楽の心臓みたいだっぱ！" },
         { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "ついに 5人全員が そろいましたね！ どんなに高い山も 暗い雲も、5人なら 必ず越えられます！" },
         { speaker: "ナレーション", portrait: "", text: "🎉 マッキー先生（賢者・弱点無視ブレイカー）が 仲間に なった！ ＆ ⚙ 重要アイテム『古代エンジンコア』を入手した！" },
-        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "さあ、すぐ南の『雲海峠の関所村』にいる『🛠 飛空艇技師長』に このコアを届けよう！ 起動テストと試運転を突破すれば、伝説の飛空艇『メロディ・ファルコン号』が ついに大空へ飛び立つぞ！" }
+        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "さあ、すぐ南の『雲海峠の関所村』にいる『🛠 飛空艇技師長』に相談しよう！ このコアと西の『☁ 雲海の古代塔』の『🪶 白銀の翼パーツ』を揃えて試験を突破すれば、伝説の飛空艇『メロディ・ファルコン号』がいよいよ大空へ飛び立つぞ！" }
       ]
     },
 
@@ -285,6 +285,42 @@ window.SEZULABO_STORY = {
     ]
   },
 
+  // 新しい大陸・離島へ初めて上陸した時の到着イベント（解禁フラグ達成後）
+  continentArrivalEvents: {
+    "エメラルド大樹大陸": [
+      { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "ついに海を渡って 新大陸『エメラルド大樹大陸』へ 上陸したよ！！" },
+      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "緑の香りが いっぱいですね！ まずは『木漏れ日の宿場町』で情報を集めて、第2章『クリスタルの森』へ向かいましょう！" }
+    ],
+    "星潮の南西大陸": [
+      { speaker: "まーちゃん", portrait: "assets/octopath_2d/octopath_machan.png", text: "森の音色で海流が静まり、新大陸『星潮の南西大陸』へ 到着しましたね！" },
+      { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "『星降る港町』で準備を整えて、南西の海岸にいる ことかっぱを 助けに行こう！" }
+    ],
+    "サンゴの楽園島": [
+      { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "わあーっ、海霧が晴れて『サンゴの楽園島』に 上陸できたよ！" },
+      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "透き通った海に囲まれた素敵な島ですね。『サンゴの漁村』や海底神殿も探検してみましょう！" }
+    ],
+    "雲海と翼の北西大陸": [
+      { speaker: "ことかっぱ", portrait: "assets/octopath_2d/octopath_kotokappa.png", text: "渦潮を抜けて『雲海と翼の北西大陸』へ 上陸したっぱー！" },
+      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "まずは『雲海峠の関所村』で『🛠 飛空艇技師長』さんに話を聞いて、マッキー先生のいる『古代飛空艇ドック』へ向かいましょう！" }
+    ],
+    "白銀と聖堂の北東大陸": [
+      { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "天空の鐘の音で吹雪の結界が晴れ、ついに『白銀と聖堂の北東大陸』へ降り立てたぞ！" },
+      { speaker: "まーちゃん", portrait: "assets/octopath_2d/octopath_machan.png", text: "雪景色がとても綺麗ですね。『白銀の温泉村』で温まってから、第6章『氷結と珊瑚の洞』へ進みましょう！" }
+    ],
+    "記憶の秘境島": [
+      { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "霧が晴れた……！ 前作のふるさと『記憶の秘境島（せづラボ旧村）』に 戻ってきたよ！" },
+      { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "さあ、旧村の奥にある第7章『記憶の地下書庫』で、わすれんぼう大王から記憶の楽譜を託されよう！" }
+    ],
+    "忘れられた音叉島": [
+      { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "結界が解かれた最南東の離島『忘れられた音叉島』に 降り立ちました！" },
+      { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "古代の調律師が残した究極の迷宮が待っているぞ。気を引き締めて挑もう！" }
+    ],
+    "古の森島（飛空艇専用）": [
+      { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "ここが飛空艇でしか来られない『古の森島』……！ いよいよ『伝説の知恵道場』だね！" },
+      { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "真の『ちえのマスター』を目指す最後の試練だ！ 全力全開で行くぞ！" }
+    ]
+  },
+
   // 大聖堂の封印結界が解かれた瞬間のイベント（第5・6・7章達成）
   sealBrokenEvent: [
     { speaker: "ナレーション", portrait: "", text: "5つの音色と『記憶の楽譜』が ひとつの黄金の光となって空へ昇り――北東の空を覆っていた『クリスタル大聖堂』の封印結界が まばゆく砕け散った！！" },
@@ -352,8 +388,8 @@ window.SEZULABO_STORY = {
     ],
     after_dock_need_airship: [
       [
-        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "ついに 5人全員集結＆『古代エンジンコア』を手に入れたぞ！ すぐ南の『雲海峠の関所村』にいる『🛠 飛空艇技師長』に コアを届けよう！" },
-        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "技師長さんのもとで 起動テストと試運転バトルを突破すれば、伝説の飛空艇『メロディ・ファルコン号』で 大空へ飛び立てますね！" }
+        { speaker: "マッキー先生", portrait: "assets/octopath_2d/octopath_mackey.png", text: "ついに 5人全員集結＆『古代エンジンコア』を手に入れたぞ！ すぐ南の『雲海峠の関所村』にいる『🛠 飛空艇技師長』に相談しよう！" },
+        { speaker: "ゆっこ先生", portrait: "assets/octopath_2d/octopath_yukko.png", text: "技師長さんの依頼どおり『☁ 雲海の古代塔（67,86）』の『🪶 白銀の翼パーツ』も集めて、起動テストと試運転バトルを突破すれば大空へ飛び立てますね！" }
       ],
       [
         { speaker: "こっちゃん", portrait: "assets/octopath_2d/octopath_kocchan.png", text: "5人そろった今なら どんな強敵も へっちゃらだよ！ 早く 飛空艇に 乗ってみたいなー！" }
@@ -662,10 +698,10 @@ window.SEZULABO_QUESTS = [
   {
     id: "sq_dng_q_cloud", townId: "town_mountain", townName: "雲海峠の関所村",
     title: "【古塔】雲海の古代塔を制覇せよ", giver: "関所の隊長", type: "dungeon", targetStageId: "sq_dng_cloud",
-    summary: "雲海と翼の北西大陸の『☁ 雲海の古代塔』を攻略しよう！",
-    offer: "西の崖に立つ『雲海の古代塔』から不穏な音が響いている。頂上まで制覇してきてくれ！",
-    complete: "素晴らしい腕前だ！ 塔の秘宝『雲海のタクト』は君たちにふさわしい！",
-    reward: { exp: 110, gold: 340, equip: "wpn_cloud_baton" }, rewardLabel: "🪄雲海のタクト・340G・EXP+110"
+    summary: "雲海と翼の北西大陸（67, 86）の『☁ 雲海の古代塔』を攻略し、飛空艇の翼パーツ＆秘宝を手に入れよう！",
+    offer: "西の崖に立つ『雲海の古代塔』の頂上には、飛空艇復活の要『🪶 白銀の翼パーツ』と『雲海のタクト』が眠っている！ 制覇してきてくれ！",
+    complete: "素晴らしい腕前だ！ 『🪶 白銀の翼パーツ』と塔の秘宝『雲海のタクト』は君たちにふさわしい！",
+    reward: { exp: 110, gold: 340, equip: "wpn_cloud_baton" }, rewardLabel: "🪶白銀の翼パーツ・🪄雲海のタクト・340G・EXP+110"
   },
   {
     id: "sq_dng_q_ice", townId: "town_snow", townName: "白銀の温泉村",
